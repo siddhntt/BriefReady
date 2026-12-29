@@ -49,19 +49,92 @@ const CONTRADICTION_CONCEPTS = new Set([
   'video',
 ]);
 
-function detectNonWebsiteOnly(messageNorm, aiIsWebsiteRequest) {
-  const hasWebsiteSignal = WEBSITE_INDICATORS.some((phrase) => {
-    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(messageNorm);
-  });
-  const hasNonWebsiteSignal = NON_WEBSITE_INDICATORS.some((phrase) => {
-    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(messageNorm);
-  });
+const EXPLICIT_WEBSITE_REFUSAL_RE =
+  /\b(?:no|not|without)\s+(?:a\s+|any\s+)?(?:website|web\s+site|site)\b|\b(?:website|site)\s+(?:nahi|nhi)(?:\s+chahiye)?\b/i;
 
-  if (hasNonWebsiteSignal && !hasWebsiteSignal) return true;
-  if (aiIsWebsiteRequest === false && !hasWebsiteSignal && hasNonWebsiteSignal) return true;
-  return false;
+function hasWholeWordPhrase(messageNorm, phrases) {
+  return phrases.some((phrase) => {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(messageNorm);
+  });
+}
+
+function detectNonWebsiteOnly(messageNorm, aiIsWebsiteRequest) {
+  const hasWebsiteSignal = hasWholeWordPhrase(messageNorm, WEBSITE_INDICATORS);
+  const hasNonWebsiteSignal = hasWholeWordPhrase(messageNorm, NON_WEBSITE_INDICATORS);
+  const explicitlyRefusesWebsite = EXPLICIT_WEBSITE_REFUSAL_RE.test(messageNorm);
+
+  if (!hasNonWebsiteSignal) return false;
+  if (!hasWebsiteSignal) return true;
+  if (explicitlyRefusesWebsite) return true;
+  // Respect explicit AI false when non-website keywords are also present.
+  return aiIsWebsiteRequest === false;
+}
+
+function evaluateClauseOutcome(clause, quoteNorm, rawQuote) {
+  const refusal = evaluateRefusal(clause, quoteNorm);
+  const uncertainty = evaluateUncertainty(clause, rawQuote);
+
+  if (refusal.status === 'unclear_negation' || refusal.status === 'uncertain_reach') {
+    return {
+      status: 'unclear',
+      needsReview: true,
+      reason: refusal.reason,
+      vagueWord: uncertainty.vagueWord,
+    };
+  }
+  if (refusal.status === 'excluded') {
+    return {
+      status: 'excluded',
+      needsReview: false,
+      reason: refusal.reason,
+      vagueWord: null,
+    };
+  }
+  if (uncertainty.uncertain) {
+    return {
+      status: 'unclear',
+      needsReview: uncertainty.needsReview,
+      reason: uncertainty.reason,
+      vagueWord: uncertainty.vagueWord,
+    };
+  }
+  return {
+    status: 'confirmed',
+    needsReview: false,
+    reason: '',
+    vagueWord: null,
+  };
+}
+
+function evaluateOccurrenceOutcome(matchingClauses, quoteNorm, rawQuote) {
+  const clausesToCheck =
+    matchingClauses.length > 0 ? matchingClauses : [{ normText: '', text: '', isQuestion: false }];
+  const outcomes = clausesToCheck.map((clause) =>
+    evaluateClauseOutcome(clause, quoteNorm, rawQuote)
+  );
+
+  if (outcomes.every((o) => o.status === 'excluded')) {
+    return outcomes[0];
+  }
+  const unclearOutcome = outcomes.find((o) => o.status === 'unclear');
+  if (unclearOutcome) {
+    return {
+      ...unclearOutcome,
+      needsReview: outcomes.some((o) => o.needsReview),
+      vagueWord: outcomes.find((o) => o.vagueWord)?.vagueWord || null,
+    };
+  }
+  // A quote spanning both a positive clause and a refused clause is ambiguous; flag for review.
+  if (outcomes.some((o) => o.status === 'excluded')) {
+    return {
+      status: 'unclear',
+      needsReview: true,
+      reason: 'This quote spans both requested and refused wording; please review.',
+      vagueWord: null,
+    };
+  }
+  return outcomes[0];
 }
 
 function classifySinglePoint(rawPoint, parsed, source) {
@@ -70,44 +143,10 @@ function classifySinglePoint(rawPoint, parsed, source) {
     return { drop: true, dropReason: qCheck.reason };
   }
 
-  const occurrenceOutcomes = [];
-  for (const occ of qCheck.occurrences) {
+  const occurrenceOutcomes = qCheck.occurrences.map((occ) => {
     const matchingClauses = findClausesForRange(parsed.clauses, occ.start, occ.end);
-    const clause = matchingClauses[0] || { normText: '', text: '', isQuestion: false };
-
-    const refusal = evaluateRefusal(clause, qCheck.quoteNorm);
-    const uncertainty = evaluateUncertainty(clause, rawPoint.quote);
-
-    if (refusal.status === 'unclear_negation' || refusal.status === 'uncertain_reach') {
-      occurrenceOutcomes.push({
-        status: 'unclear',
-        needsReview: true,
-        reason: refusal.reason,
-        vagueWord: uncertainty.vagueWord,
-      });
-    } else if (refusal.status === 'excluded') {
-      occurrenceOutcomes.push({
-        status: 'excluded',
-        needsReview: false,
-        reason: refusal.reason,
-        vagueWord: null,
-      });
-    } else if (uncertainty.uncertain) {
-      occurrenceOutcomes.push({
-        status: 'unclear',
-        needsReview: uncertainty.needsReview,
-        reason: uncertainty.reason,
-        vagueWord: uncertainty.vagueWord,
-      });
-    } else {
-      occurrenceOutcomes.push({
-        status: 'confirmed',
-        needsReview: false,
-        reason: '',
-        vagueWord: null,
-      });
-    }
-  }
+    return evaluateOccurrenceOutcome(matchingClauses, qCheck.quoteNorm, rawPoint.quote);
+  });
 
   const allExcluded = occurrenceOutcomes.every((o) => o.status === 'excluded');
   const anyExcluded = occurrenceOutcomes.some((o) => o.status === 'excluded');
@@ -352,13 +391,11 @@ export function buildBriefOutput(points, excluded, userLinks = null) {
   const doneWhen = buildDoneWhen(points);
   const checklist = buildChecklist(work, questions);
 
-  const publicPoints = points.map(
-    ({ messagePos: _pos, vagueWord: _vw, contradiction: _c, ...rest }) => rest
-  );
+  // Preserve metadata needed for consistent question wording and order on subsequent recomputes.
   const publicExcluded = excluded.map(({ field: _f, type: _t, ...rest }) => rest);
 
   return {
-    points: publicPoints,
+    points,
     excluded: publicExcluded,
     questions,
     work,
@@ -377,6 +414,7 @@ export function recomputeBrief({ points = [], excluded = [], links = null }) {
 
 export async function reviewMessage({ maskedText, aiClient }) {
   let mode = 'full';
+  let provider = 'fallback';
   let notice = '';
   let rawPoints = [];
   let source = 'ai';
@@ -387,14 +425,17 @@ export async function reviewMessage({ maskedText, aiClient }) {
     if (extraction?.ok && extraction.data) {
       rawPoints = extraction.data.points || [];
       aiIsWebsiteRequest = extraction.data.isWebsiteRequest;
+      provider = extraction.provider || 'gemini';
     } else {
       mode = 'partial';
+      provider = 'fallback';
       notice = PARTIAL_NOTICE;
       source = 'keyword';
       rawPoints = fallbackExtract(maskedText);
     }
   } else {
     mode = 'partial';
+    provider = 'fallback';
     notice = PARTIAL_NOTICE;
     source = 'keyword';
     rawPoints = fallbackExtract(maskedText);
@@ -404,6 +445,7 @@ export async function reviewMessage({ maskedText, aiClient }) {
   if (detectNonWebsiteOnly(messageNorm, aiIsWebsiteRequest)) {
     return {
       mode,
+      provider,
       notice: mode === 'partial' ? `${NON_WEBSITE_NOTICE} (${PARTIAL_NOTICE})` : NON_WEBSITE_NOTICE,
       points: [],
       excluded: [],
@@ -430,6 +472,7 @@ export async function reviewMessage({ maskedText, aiClient }) {
   const brief = buildBriefOutput(allPoints, excluded, null);
   return {
     mode,
+    provider,
     notice,
     ...brief,
   };

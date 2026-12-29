@@ -1,0 +1,290 @@
+// Custom hook managing BriefReady request masking, review API calls, edits, and recomputation.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BAKERY_EXAMPLE, MAX_INPUT_CHARS } from '../components/RequestInput.jsx';
+import { maskSensitive } from '../lib/mask.js';
+import { extractLinksFromQuestions, inferPointField } from '../lib/pointHelpers.js';
+import { requestRecompute, requestReview } from '../api/reviewApi.js';
+
+export function useBriefReview() {
+  const [rawText, setRawText] = useState('');
+  const [validationError, setValidationError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [slowNotice, setSlowNotice] = useState(false);
+  const [errorState, setErrorState] = useState(null);
+
+  const [review, setReview] = useState(null);
+  const [checkedIds, setCheckedIds] = useState({});
+  const [recomputing, setRecomputing] = useState(false);
+  const [recomputeError, setRecomputeError] = useState('');
+  const [hasCustomLinks, setHasCustomLinks] = useState(false);
+
+  const reviewReqSeqRef = useRef(0);
+  const recomputeReqSeqRef = useRef(0);
+  const reviewAbortRef = useRef(null);
+  const slowTimerRef = useRef(null);
+
+  const masked = useMemo(() => maskSensitive(rawText), [rawText]);
+
+  // Warn before reloading/closing the tab when a review exists in memory.
+  useEffect(() => {
+    function handleBeforeUnload(e) {
+      if (review) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [review]);
+
+  useEffect(() => {
+    return () => {
+      if (reviewAbortRef.current) reviewAbortRef.current.abort();
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+    };
+  }, []);
+
+  function updateRawText(nextText) {
+    setRawText(nextText);
+    if (validationError) setValidationError('');
+    if (errorState) setErrorState(null);
+  }
+
+  function useExample() {
+    setRawText(BAKERY_EXAMPLE);
+    setValidationError('');
+    setErrorState(null);
+  }
+
+  async function submitReview() {
+    if (loading) return false;
+    setErrorState(null);
+
+    if (rawText.trim().length === 0) {
+      setValidationError('Please paste a client message before reviewing.');
+      return false;
+    }
+    if (rawText.length > MAX_INPUT_CHARS) {
+      setValidationError(`Message exceeds the ${MAX_INPUT_CHARS} character limit.`);
+      return false;
+    }
+
+    setValidationError('');
+    setLoading(true);
+    setSlowNotice(false);
+
+    if (reviewAbortRef.current) reviewAbortRef.current.abort();
+    const controller = new AbortController();
+    reviewAbortRef.current = controller;
+    const reqId = reviewReqSeqRef.current + 1;
+    reviewReqSeqRef.current = reqId;
+
+    if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+    slowTimerRef.current = setTimeout(() => {
+      if (reviewReqSeqRef.current === reqId) setSlowNotice(true);
+    }, 5000);
+
+    try {
+      // Only send maskedText; rawText never leaves the browser.
+      const data = await requestReview(masked.maskedText, controller.signal);
+      if (reviewReqSeqRef.current !== reqId) return false;
+
+      setReview({
+        mode: data.mode || 'full',
+        provider: data.provider || '',
+        notice: data.notice || '',
+        points: data.points || [],
+        excluded: data.excluded || [],
+        questions: data.questions || [],
+        work: data.work || [],
+        checklist: data.checklist || [],
+        doneWhen: data.doneWhen || [],
+      });
+      setCheckedIds({});
+      setRecomputeError('');
+      setHasCustomLinks(false);
+      return true;
+    } catch (err) {
+      if (err?.name === 'AbortError' || reviewReqSeqRef.current !== reqId) return false;
+      setErrorState({
+        message: err?.isNetworkOrWake
+          ? 'Waking the server, this can take up to a minute. Your message is safe.'
+          : err?.message || 'Could not review this request. Please try again.',
+        canRetry: true,
+      });
+      return false;
+    } finally {
+      if (reviewReqSeqRef.current === reqId) {
+        if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+        setSlowNotice(false);
+        setLoading(false);
+      }
+    }
+  }
+
+  async function runRecompute(nextPoints, nextExcluded, nextLinks = null) {
+    if (!review) return;
+    const seq = recomputeReqSeqRef.current + 1;
+    recomputeReqSeqRef.current = seq;
+    setRecomputing(true);
+    setRecomputeError('');
+
+    // Keep user edits immediately so they are never overwritten or lost.
+    setReview((prev) => (prev ? { ...prev, points: nextPoints, excluded: nextExcluded } : prev));
+
+    try {
+      const updated = await requestRecompute({
+        points: nextPoints,
+        excluded: nextExcluded,
+        links: nextLinks,
+      });
+      if (recomputeReqSeqRef.current !== seq) return;
+      setReview((prev) =>
+        prev
+          ? {
+              ...prev,
+              questions: updated.questions || [],
+              work: updated.work || [],
+              checklist: updated.checklist || [],
+              doneWhen: updated.doneWhen || [],
+            }
+          : prev
+      );
+    } catch {
+      if (recomputeReqSeqRef.current !== seq) return;
+      setRecomputeError('Could not update questions and checklist. Your edits are still kept.');
+    } finally {
+      if (recomputeReqSeqRef.current === seq) setRecomputing(false);
+    }
+  }
+
+  function getPreservedLinks() {
+    return hasCustomLinks ? extractLinksFromQuestions(review?.questions) : null;
+  }
+
+  function updatePointText(pointId, text) {
+    if (!review) return;
+    const nextPoints = review.points.map((p) =>
+      p.id === pointId ? { ...p, text, source: 'user' } : p
+    );
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
+  }
+
+  function changePointLabel(pointId, label) {
+    if (!review) return;
+    const nextPoints = review.points.map((p) =>
+      p.id === pointId
+        ? {
+            ...p,
+            label,
+            source: 'user',
+            needsReview: false,
+            reason: label === 'Confirmed' ? '' : p.reason,
+          }
+        : p
+    );
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
+  }
+
+  function deletePoint(pointId) {
+    if (!review) return;
+    const nextPoints = review.points.filter((p) => p.id !== pointId);
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
+  }
+
+  function addPoint({ text, type, label }) {
+    if (!review) return;
+    const nextPoint = {
+      id: `user_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      type,
+      field: inferPointField(type, text),
+      text,
+      quote: '',
+      quotes: [],
+      label,
+      source: 'user',
+      needsReview: false,
+      reason: '',
+    };
+    runRecompute([...review.points, nextPoint], review.excluded, getPreservedLinks());
+  }
+
+  function restoreExcluded(exId) {
+    if (!review) return;
+    const target = review.excluded.find((e) => e.id === exId);
+    if (!target) return;
+    const nextExcluded = review.excluded.filter((e) => e.id !== exId);
+    const inferredField = inferPointField('deliverable', `${target.text} ${target.quote || ''}`);
+    const restoredPoint = {
+      id: `restored_${Date.now()}`,
+      type: inferredField === 'pages' ? 'deliverable' : 'feature',
+      field: inferredField === 'pages' ? 'pages' : 'feature',
+      text: target.text,
+      quote: target.quote || '',
+      quotes: target.quote ? [target.quote] : [],
+      label: 'Unclear',
+      source: 'user',
+      needsReview: true,
+      reason: 'Restored from excluded list; confirm whether it belongs in scope.',
+    };
+    runRecompute([...review.points, restoredPoint], nextExcluded, getPreservedLinks());
+  }
+
+  function addBlockerLink(questionId, workId) {
+    if (!review) return;
+    const links = extractLinksFromQuestions(review.questions);
+    if (links.some((l) => l.questionId === questionId && l.workId === workId)) return;
+    links.push({ questionId, workId });
+    setHasCustomLinks(true);
+    runRecompute(review.points, review.excluded, links);
+  }
+
+  function removeBlockerLink(questionId, workId) {
+    if (!review) return;
+    const links = extractLinksFromQuestions(review.questions).filter(
+      (l) => !(l.questionId === questionId && l.workId === workId)
+    );
+    setHasCustomLinks(true);
+    runRecompute(review.points, review.excluded, links);
+  }
+
+  function toggleChecklistItem(itemId) {
+    setCheckedIds((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
+  }
+
+  function resetReview() {
+    if (reviewAbortRef.current) reviewAbortRef.current.abort();
+    setReview(null);
+    setCheckedIds({});
+    setRecomputeError('');
+    setErrorState(null);
+    setRawText('');
+    setValidationError('');
+    setHasCustomLinks(false);
+  }
+
+  return {
+    rawText,
+    masked,
+    validationError,
+    loading,
+    slowNotice,
+    errorState,
+    review,
+    checkedIds,
+    recomputing,
+    recomputeError,
+    updateRawText,
+    useExample,
+    submitReview,
+    updatePointText,
+    changePointLabel,
+    deletePoint,
+    addPoint,
+    restoreExcluded,
+    addBlockerLink,
+    removeBlockerLink,
+    toggleChecklistItem,
+    resetReview,
+  };
+}

@@ -1,6 +1,7 @@
 // Calls Groq Chat Completions API as a backup JSON extractor when Gemini is unavailable or fails.
 import { JSON_SYSTEM_INSTRUCTION, buildExtractionPrompt } from './prompt.js';
 import { parseAndValidateExtraction } from './schema.js';
+import { runExtractionWithRetry } from './aiHelpers.js';
 
 const GROQ_CHAT_COMPLETIONS_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -49,35 +50,13 @@ export function createGroqClient({
         return { ok: false, reason: 'missing_key', message: 'Groq API key is not configured.' };
       }
 
-      // Retry at most once, and ONLY when the model returns invalid JSON / schema mismatch.
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        let rawText;
-        try {
-          rawText = await callOnce(maskedText);
-        } catch (err) {
-          const isTimeout =
-            err?.name === 'TimeoutError' ||
-            err?.name === 'AbortError' ||
-            /timeout|aborted/i.test(String(err?.message || ''));
-          const status = err?.status || err?.statusCode;
-          const isRateLimit = status === 429 || /rate|quota|429/i.test(String(err?.message || ''));
-          return {
-            ok: false,
-            reason: isTimeout ? 'timeout' : isRateLimit ? 'rate_limit' : 'api_error',
-            message: 'Backup AI extraction request failed.',
-          };
-        }
-
-        const validated = parseAndValidateExtraction(rawText);
-        if (validated.ok) {
-          return { ok: true, data: validated.data };
-        }
-        if (attempt === 1) {
-          return { ok: false, reason: 'invalid_json', message: validated.error };
-        }
-      }
-
-      return { ok: false, reason: 'api_error', message: 'Backup AI extraction failed.' };
+      return runExtractionWithRetry({
+        callOnce: () => callOnce(maskedText),
+        validate: parseAndValidateExtraction,
+        missingKeyMessage: 'Groq API key is not configured.',
+        requestFailedMessage: 'Backup AI extraction request failed.',
+        fallbackErrorMessage: 'Backup AI extraction failed.',
+      });
     },
   };
 }

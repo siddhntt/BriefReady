@@ -23,10 +23,7 @@ function getCoveredFields(points, excluded) {
     if (p.type === 'date') covered.add('deadline');
     if (p.field === 'pages') covered.add('pages');
     if (concepts.has('photos')) covered.add('photos');
-    if (
-      p.field === 'text_writer' ||
-      (p.type === 'responsibility' && /\b(?:text|copy|content|write)\b/i.test(text))
-    ) {
+    if (p.field === 'text_writer' || (p.type === 'responsibility' && concepts.has('text_content'))) {
       covered.add('text_writer');
     }
     if (p.field === 'design_style') covered.add('design_style');

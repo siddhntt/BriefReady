@@ -61,6 +61,18 @@ export function validateRecompute(req, res, next) {
     if (!isPlainString(p.text, 500) || !isPlainString(p.quote ?? '', 1000)) {
       return res.status(400).json({ error: 'Point text or quote exceeds length limit.' });
     }
+    if (p.vagueWord !== undefined && p.vagueWord !== null && !isPlainString(p.vagueWord, 120)) {
+      return res.status(400).json({ error: 'Invalid vagueWord field.' });
+    }
+    if (p.contradiction !== undefined && typeof p.contradiction !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid contradiction field.' });
+    }
+    if (
+      p.messagePos !== undefined &&
+      (typeof p.messagePos !== 'number' || !Number.isFinite(p.messagePos) || p.messagePos < 0)
+    ) {
+      return res.status(400).json({ error: 'Invalid messagePos field.' });
+    }
   }
 
   for (const ex of excluded) {

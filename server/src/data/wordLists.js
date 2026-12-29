@@ -66,6 +66,8 @@ export const HEDGE_PHRASES = [
   'might',
   'possibly',
   'not sure',
+  "don't know",
+  'do not know',
   'unsure',
   'undecided',
   'later',

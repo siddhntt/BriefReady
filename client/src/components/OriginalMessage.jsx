@@ -51,7 +51,7 @@ export default function OriginalMessage({
           })}
         </div>
         <div className="original-footnote">
-          <span>Stays in your browser only.</span>
+          <span>Stays in your browser only. Click any quote to highlight it.</span>
           {activeQuotes && activeQuotes.length > 0 && (
             <button type="button" className="link-btn" onClick={onClearHighlight}>
               Clear highlight

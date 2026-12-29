@@ -8,6 +8,10 @@ export default function ExcludedList({ excluded, activeQuotes, onSelectQuote, on
         <h3 className="section-heading">Excluded</h3>
         <span className="section-count">{excluded.length}</span>
       </div>
+      <p className="section-hint">
+        Clearly refused by the client (for example, &ldquo;no blog needed&rdquo; or &ldquo;nahi
+        chahiye&rdquo;). Restore any item if it was read wrong.
+      </p>
       <div className="point-list">
         {excluded.map((item) => {
           const isActive =

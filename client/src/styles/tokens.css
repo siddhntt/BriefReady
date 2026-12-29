@@ -1,5 +1,7 @@
-/* Design tokens: warm off-white surfaces, ink typography, deep green accent, 8px scale. */
+/* Design tokens: light default and dark mode override via [data-theme='dark']. */
 :root {
+  color-scheme: light;
+
   --color-bg: #fafaf7;
   --color-surface: #ffffff;
   --color-surface-muted: #f3f3ee;
@@ -10,6 +12,7 @@
 
   --color-accent: #3f5f5a;
   --color-accent-hover: #314b47;
+  --color-accent-ink: #ffffff;
   --color-accent-soft: #eef3f1;
 
   --color-confirmed: #255a44;
@@ -45,4 +48,40 @@
   --space-4: 32px;
   --space-5: 40px;
   --space-6: 48px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #151816;
+  --color-surface: #1d211f;
+  --color-surface-muted: #262b28;
+  --color-ink: #ecefe9;
+  --color-muted: #a6afa9;
+  --color-border: #343b37;
+  --color-border-strong: #4a544e;
+
+  --color-accent: #7eb5a9;
+  --color-accent-hover: #92c5ba;
+  --color-accent-ink: #0f1715;
+  --color-accent-soft: #1f2d29;
+
+  --color-confirmed: #7fd1aa;
+  --color-confirmed-bg: #182b23;
+  --color-confirmed-border: #2c5241;
+
+  --color-unclear: #f0be6e;
+  --color-unclear-bg: #2e2415;
+  --color-unclear-border: #5c4520;
+
+  --color-missing: #f09585;
+  --color-missing-bg: #311d1a;
+  --color-missing-border: #63352e;
+
+  --color-excluded: #c0c6c1;
+  --color-excluded-bg: #262a28;
+  --color-excluded-border: #3f4642;
+
+  --color-highlight-bg: #4f3f16;
+  --color-highlight-border: #d9b14c;
 }

@@ -79,7 +79,7 @@ export function formatQuestionsText({ questions = [] }, maskMap = {}) {
   return lines.join('\n');
 }
 
-export function formatChecklistText({ checklist = [] }) {
+export function formatChecklistText({ checklist = [] }, maskMap = {}) {
   const ready = checklist.filter((c) => c.group === 'ready');
   const waiting = checklist.filter((c) => c.group === 'waiting');
   const lines = ['CHECKLIST'];
@@ -88,14 +88,14 @@ export function formatChecklistText({ checklist = [] }) {
   if (ready.length === 0) {
     lines.push('- Nothing unlocked yet');
   } else {
-    ready.forEach((item) => lines.push(`- [ ] ${item.text}`));
+    ready.forEach((item) => lines.push(`- [ ] ${restore(item.text, maskMap)}`));
   }
 
   lines.push('', 'Waiting for an answer:');
   if (waiting.length === 0) {
     lines.push('- None');
   } else {
-    waiting.forEach((item) => lines.push(`- [ ] ${item.text}`));
+    waiting.forEach((item) => lines.push(`- [ ] ${restore(item.text, maskMap)}`));
   }
 
   return lines.join('\n');
@@ -111,6 +111,6 @@ export function formatEverythingText(briefData, maskMap = {}) {
     '',
     '---',
     '',
-    formatChecklistText(briefData),
+    formatChecklistText(briefData, maskMap),
   ].join('\n');
 }

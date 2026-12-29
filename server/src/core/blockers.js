@@ -2,46 +2,28 @@
 import { PAGE_CONCEPTS, PAGE_TITLES } from '../data/wordLists.js';
 import { extractConcepts } from './normalize.js';
 
+const EXPLICIT_SHOP_RE = /\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i;
+
+// Returns canonical page keys referenced by a point, ignoring "shop" when only ordering is mentioned.
+export function extractPageKeysFromPoint(point) {
+  const combined = `${point?.text || ''} ${point?.quote || ''}`;
+  const concepts = extractConcepts(combined);
+  return PAGE_CONCEPTS.filter((pageKey) => {
+    if (!concepts.has(pageKey)) return false;
+    if (pageKey === 'shop' && !EXPLICIT_SHOP_RE.test(combined)) return false;
+    return true;
+  });
+}
+
 function getPageConceptsFromPoints(points) {
   const confirmedPages = new Set();
   const allPages = new Set();
 
   for (const p of points) {
     if (p.label === 'Missing' || p.field === 'contact_method') continue;
-    const concepts = extractConcepts(`${p.text || ''} ${p.quote || ''}`);
-    for (const pageKey of PAGE_CONCEPTS) {
-      if (concepts.has(pageKey)) {
-        // Only treat non-contact concepts as pages if they're page-type points or explicit page names.
-        if (
-          p.field === 'pages' ||
-          p.type === 'deliverable' ||
-          pageKey === 'contact' ||
-          pageKey === 'menu' ||
-          pageKey === 'gallery' ||
-          pageKey === 'blog' ||
-          pageKey === 'about' ||
-          pageKey === 'services' ||
-          pageKey === 'home' ||
-          pageKey === 'faq' ||
-          pageKey === 'portfolio' ||
-          pageKey === 'pricing' ||
-          pageKey === 'careers' ||
-          pageKey === 'testimonials' ||
-          pageKey === 'shop'
-        ) {
-          // Do not create a separate "Shop page" if the point is purely a vague feature like "online ordering".
-          if (
-            pageKey === 'shop' &&
-            !/\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i.test(
-              `${p.text || ''} ${p.quote || ''}`
-            )
-          ) {
-            continue;
-          }
-          allPages.add(pageKey);
-          if (p.label === 'Confirmed') confirmedPages.add(pageKey);
-        }
-      }
+    for (const pageKey of extractPageKeysFromPoint(p)) {
+      allPages.add(pageKey);
+      if (p.label === 'Confirmed') confirmedPages.add(pageKey);
     }
   }
 
@@ -50,11 +32,7 @@ function getPageConceptsFromPoints(points) {
 
 function isPagePoint(point) {
   if (point.field === 'pages') return true;
-  if (point.type === 'deliverable') {
-    const concepts = extractConcepts(`${point.text || ''} ${point.quote || ''}`);
-    return PAGE_CONCEPTS.some((k) => concepts.has(k));
-  }
-  return false;
+  return point.type === 'deliverable' && extractPageKeysFromPoint(point).length > 0;
 }
 
 export function buildWorkItems(points) {

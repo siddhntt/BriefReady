@@ -1,6 +1,7 @@
 // Unit tests covering every Section 7 rule, masking edge cases, schema sanitization, and Unicode safety.
 import { describe, expect, it } from 'vitest';
-import { classifyExtractedPoints } from '../src/core/classify.js';
+import { classifyExtractedPoints, reviewMessage, recomputeBrief } from '../src/core/classify.js';
+import { buildMissingFields } from '../src/core/missingFields.js';
 import { parseAndValidateExtraction } from '../src/ai/schema.js';
 import { maskSensitive } from '../src/core/mask.js';
 
@@ -188,6 +189,90 @@ describe('7.3 Refusal rules', () => {
     expect(excluded.length).toBe(0);
     expect(points[0].label).toBe('Confirmed');
     expect(points[0].quote).toBe('no later than Friday');
+  });
+
+  it('flags other uses of no, not, or nahi as Unclear with needsReview (never Confirmed)', () => {
+    const msg = 'Online ordering nahi. Menu is not finalized yet.';
+    const { points, excluded } = classifyExtractedPoints(msg, [
+      {
+        type: 'feature',
+        field: 'feature',
+        text: 'Online ordering',
+        quote: 'Online ordering',
+        doubt: false,
+      },
+      {
+        type: 'deliverable',
+        field: 'pages',
+        text: 'Menu page',
+        quote: 'Menu',
+        doubt: false,
+      },
+    ]);
+    expect(excluded.length).toBe(0);
+    expect(points).toHaveLength(2);
+    for (const p of points) {
+      expect(p.label).toBe('Unclear');
+      expect(p.needsReview).toBe(true);
+    }
+  });
+
+  it('evaluates every clause spanned by a single cross-clause quote', () => {
+    const msg = 'Need a menu page, maybe later.';
+    const { points } = classifyExtractedPoints(msg, [
+      {
+        type: 'deliverable',
+        field: 'pages',
+        text: 'Menu page',
+        quote: 'menu page, maybe later',
+        doubt: false,
+      },
+    ]);
+    expect(points[0].label).toBe('Unclear');
+  });
+
+  it('recognizes Hinglish text-writing responsibility so text_writer is not marked Missing', () => {
+    const missing = buildMissingFields([
+      {
+        id: 'pt_1',
+        type: 'responsibility',
+        field: 'other',
+        text: 'Text aap likh dena',
+        quote: 'text aap likh dena',
+        label: 'Confirmed',
+      },
+    ]);
+    expect(missing.some((m) => m.field === 'text_writer')).toBe(false);
+  });
+
+  it('rejects logo-only requests even when the message says "No website right now"', async () => {
+    const res = await reviewMessage({
+      maskedText: 'Hi, we only need a logo design for our new bakery. No website right now.',
+      aiClient: {
+        isConfigured: true,
+        async extractRequirements() {
+          return { ok: true, provider: 'gemini', data: { isWebsiteRequest: false, points: [] } };
+        },
+      },
+    });
+    expect(res.notice).toMatch(/website requests only/i);
+    expect(res.points).toEqual([]);
+  });
+
+  it('keeps contradiction question wording intact across recomputeBrief', () => {
+    const msg = 'Please add a blog for recipes. Actually blog nahi chahiye.';
+    const { points, excluded } = classifyExtractedPoints(msg, [
+      { type: 'deliverable', field: 'pages', text: 'Blog', quote: 'add a blog', doubt: false },
+      {
+        type: 'deliverable',
+        field: 'pages',
+        text: 'Blog',
+        quote: 'blog nahi chahiye',
+        doubt: false,
+      },
+    ]);
+    const recomputed = recomputeBrief({ points, excluded, links: null });
+    expect(recomputed.questions[0].text).toMatch(/conflicting notes/i);
   });
 });
 

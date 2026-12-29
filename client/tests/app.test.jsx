@@ -1,11 +1,17 @@
 // Component tests for App input validation, privacy masking on submit, editing, and copy fallback.
 import '@testing-library/jest-dom/vitest';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../src/App.jsx';
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
+});
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
+  delete document.documentElement.dataset.theme;
   vi.restoreAllMocks();
 });
 
@@ -100,7 +106,7 @@ describe('App UI flow', () => {
     ).toBeInTheDocument();
 
     // Reject empty input
-    fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/paste a client message/i);
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -115,10 +121,11 @@ describe('App UI flow', () => {
     expect(screen.getAllByText('[EMAIL_1]').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('[PHONE_1]').length).toBeGreaterThanOrEqual(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Original message')).toBeInTheDocument();
+      expect(screen.getByText('Step 2 of 4')).toBeInTheDocument();
     });
 
     // Verify ONLY maskedText left the browser
@@ -135,7 +142,7 @@ describe('App UI flow', () => {
     expect(mark.textContent).toBe('website for our bakery');
   });
 
-  it('opens clipboard fallback textarea when clipboard API is blocked', async () => {
+  it('opens clipboard fallback textarea on Step 4 when clipboard API is blocked', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -150,8 +157,16 @@ describe('App UI flow', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
-    await waitFor(() => screen.getByRole('button', { name: 'Brief' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+
+    // Walk step by step to Step 4 (Checklist & copy)
+    fireEvent.click(screen.getByRole('button', { name: /next: questions & blockers/i }));
+    expect(await screen.findByText('Step 3 of 4')).toBeInTheDocument();
+    expect(screen.getByText(/blocker map links each question/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /next: checklist & copy/i }));
+    expect(await screen.findByText('Step 4 of 4')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Brief' }));
     expect(await screen.findByLabelText(/copy manually/i)).toBeInTheDocument();
@@ -161,7 +176,7 @@ describe('App UI flow', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
 
     expect(await screen.findByText(/waking the server/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
@@ -192,16 +207,21 @@ describe('App UI flow', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
-    await waitFor(() => screen.getByRole('tab', { name: 'Blocker map' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
 
-    // Add a custom blocker link in the Blocker map tab
-    fireEvent.click(screen.getByRole('tab', { name: 'Blocker map' }));
+    // Move to Step 3 and expand inline blocker link controls
+    fireEvent.click(screen.getByRole('button', { name: /next: questions & blockers/i }));
+    await waitFor(() => screen.getByText('Step 3 of 4'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit blocker links' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
-    // Switch back to Brief and add a manual responsibility point
-    fireEvent.click(screen.getByRole('tab', { name: 'Brief' }));
+    // Jump back to Step 2 via the clickable stepper, open Add a point form, and add a manual point
+    const stepper = screen.getByRole('navigation', { name: 'BriefReady workflow steps' });
+    fireEvent.click(within(stepper).getByRole('button', { name: /check brief/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a point' }));
     fireEvent.change(screen.getByLabelText('New point text'), {
       target: { value: 'Client will write the text' },
     });
@@ -221,5 +241,89 @@ describe('App UI flow', () => {
     );
     const addedPoint = thirdBody.points.find((p) => p.text === 'Client will write the text');
     expect(addedPoint.field).toBe('text_writer');
+  });
+
+  it('toggles between light mode and dark mode and saves the theme choice', () => {
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe('light');
+
+    const toggleToDark = screen.getByRole('button', { name: 'Switch to dark mode' });
+    expect(toggleToDark).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(toggleToDark);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('briefready-theme')).toBe('dark');
+
+    const toggleToLight = screen.getByRole('button', { name: 'Switch to light mode' });
+    expect(toggleToLight).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(toggleToLight);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(window.localStorage.getItem('briefready-theme')).toBe('light');
+  });
+
+  it('clears stale clipboard fallback text after the brief is edited', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url) => ({
+        ok: true,
+        json: async () =>
+          String(url).endsWith('/api/review')
+            ? MOCK_REVIEW_RESPONSE
+            : {
+                questions: MOCK_REVIEW_RESPONSE.questions,
+                work: MOCK_REVIEW_RESPONSE.work,
+                checklist: MOCK_REVIEW_RESPONSE.checklist,
+                doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+              },
+      }))
+    );
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+
+    // Jump straight to Step 4 using the stepper, trigger clipboard fallback
+    const stepper = screen.getByRole('navigation', { name: 'BriefReady workflow steps' });
+    fireEvent.click(within(stepper).getByRole('button', { name: /checklist & copy/i }));
+    await waitFor(() => screen.getByText('Step 4 of 4'));
+    fireEvent.click(screen.getByRole('button', { name: 'Brief' }));
+    expect(await screen.findByLabelText(/copy manually/i)).toBeInTheDocument();
+
+    // Go back to Step 2 and add a point, then jump back to Step 4 and verify stale fallback cleared
+    fireEvent.click(within(stepper).getByRole('button', { name: /check brief/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a point' }));
+    fireEvent.change(screen.getByLabelText('New point text'), {
+      target: { value: 'Add Instagram link' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.getByText('Add Instagram link')).toBeInTheDocument());
+
+    fireEvent.click(within(stepper).getByRole('button', { name: /checklist & copy/i }));
+    await waitFor(() => screen.getByText('Step 4 of 4'));
+    expect(screen.queryByLabelText(/copy manually/i)).not.toBeInTheDocument();
+  });
+
+  it('asks for confirmation before clearing edits when clicking Step 1 on the stepper', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => MOCK_REVIEW_RESPONSE })
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+
+    fireEvent.click(screen.getByRole('button', { name: /paste message/i }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 });

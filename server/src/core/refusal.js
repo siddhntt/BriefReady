@@ -10,6 +10,9 @@ const UNCERTAINTY_NEGATION_GUARD_RE =
 const MISSING_INFO_NO_RE =
   /\bno\s+(?:budget|photos?|images?|pictures?|content|text|copy|deadline|date|logo)\b(?!\s+(?:needed|required|necessary))/i;
 
+const OTHER_NEGATION_RE =
+  /\b(?:no|not|nahi|nhi|mat|never|don't|do\s+not|didn't|won't|can't|cannot|isn't|aren't|doesn't|wasn't|weren't)\b/i;
+
 const CLEAR_REFUSAL_PATTERNS = [
   /\b(?:don't|do\s+not|won't|will\s+not|didn't|we\s+don't)\s+(?:need|want|require|include|add)\b/i,
   /\bno\s+need\s+(?:for|of|to)\b/i,
@@ -138,6 +141,15 @@ export function evaluateRefusal(clause, quoteNorm = '') {
         break;
       }
     }
+  }
+
+  // Safety net from the proposal: any remaining use of no, not, or nahi is flagged for review.
+  if (OTHER_NEGATION_RE.test(text)) {
+    return {
+      status: 'unclear_negation',
+      needsReview: true,
+      reason: 'Contains a negation that is not a clear refusal; please review.',
+    };
   }
 
   return { status: 'none', needsReview: false, reason: '' };

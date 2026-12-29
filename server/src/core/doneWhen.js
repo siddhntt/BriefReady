@@ -1,7 +1,6 @@
 // Builds "Done when" acceptance lines strictly from Confirmed items (never Unclear or Excluded).
-import { PAGE_CONCEPTS } from '../data/wordLists.js';
 import { PAGE_DONE_WHEN_TEMPLATES } from '../data/templates.js';
-import { extractConcepts } from './normalize.js';
+import { extractPageKeysFromPoint } from './blockers.js';
 
 export function buildDoneWhen(points) {
   const confirmed = points.filter((p) => p.label === 'Confirmed');
@@ -19,17 +18,7 @@ export function buildDoneWhen(points) {
   for (const p of confirmed) {
     if (p.type !== 'deliverable' && p.type !== 'feature' && p.field !== 'pages') continue;
 
-    const concepts = extractConcepts(`${p.text || ''} ${p.quote || ''}`);
-    const pageMatches = PAGE_CONCEPTS.filter((k) => {
-      if (!concepts.has(k)) return false;
-      if (
-        k === 'shop' &&
-        !/\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i.test(`${p.text || ''} ${p.quote || ''}`)
-      ) {
-        return false;
-      }
-      return true;
-    });
+    const pageMatches = extractPageKeysFromPoint(p);
 
     if (pageMatches.length > 0 && (p.field === 'pages' || p.type === 'deliverable')) {
       for (const pageKey of pageMatches) {

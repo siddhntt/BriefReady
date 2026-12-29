@@ -1,11 +1,17 @@
-// Copy bar exporting Brief, Questions, or Everything with masked placeholders restored locally.
+// Copy controls exporting Brief, Questions, or Everything with masked placeholders restored locally.
 import { useEffect, useRef, useState } from 'react';
 import { formatBriefText, formatEverythingText, formatQuestionsText } from '../lib/exportText.js';
 
-export default function CopyBar({ briefData, maskMap }) {
+export default function CopyBar({ briefData, maskMap, summary }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [fallbackText, setFallbackText] = useState('');
   const fallbackRef = useRef(null);
+
+  // Clear stale copied status or manual-copy text whenever the brief changes.
+  useEffect(() => {
+    setStatusMessage('');
+    setFallbackText('');
+  }, [briefData]);
 
   useEffect(() => {
     if (fallbackText && fallbackRef.current) {
@@ -42,29 +48,33 @@ export default function CopyBar({ briefData, maskMap }) {
   }
 
   return (
-    <div>
-      <div className="copy-bar" role="region" aria-label="Copy brief as plain text">
-        <span className="copy-bar-label">Copy plain text</span>
-        <div className="copy-actions">
-          <button type="button" className="btn btn-small" onClick={() => handleCopy('brief')}>
-            Brief
-          </button>
-          <button type="button" className="btn btn-small" onClick={() => handleCopy('questions')}>
-            Questions
-          </button>
-          <button
-            type="button"
-            className="btn btn-small btn-primary"
-            onClick={() => handleCopy('everything')}
-          >
-            Everything
-          </button>
-          {statusMessage && (
-            <span className="copy-status" role="status">
-              {statusMessage}
-            </span>
-          )}
+    <div className="copy-card panel" role="region" aria-label="Copy brief as plain text">
+      <div className="section-heading-row">
+        <h3 className="section-heading">Copy plain text for WhatsApp or email</h3>
+        <div className="summary-counts" aria-live="polite">
+          {summary}
         </div>
+      </div>
+      <p className="section-hint">
+        Real emails and phone numbers are restored locally inside your browser only when you copy —
+        nothing extra is sent to the server.
+      </p>
+
+      <div className="copy-actions copy-card-actions">
+        <button type="button" className="btn" onClick={() => handleCopy('brief')}>
+          Brief
+        </button>
+        <button type="button" className="btn" onClick={() => handleCopy('questions')}>
+          Questions
+        </button>
+        <button type="button" className="btn btn-primary" onClick={() => handleCopy('everything')}>
+          Everything
+        </button>
+        {statusMessage && (
+          <span className="copy-status" role="status">
+            {statusMessage}
+          </span>
+        )}
       </div>
 
       {fallbackText && (

@@ -11,7 +11,7 @@ Built for freelancers, small studios, and student teams.
 - **Browser-side privacy masking**: Masks email addresses (`[EMAIL_1]`) and phone numbers (`[PHONE_1]`) before sending text to the server, while leaving prices, years, and dates untouched. The original unmasked message never leaves the browser.
 - **Strict verification rules**: Gemini (`@google/genai`) extracts quoted facts only — it can never mark an item `Confirmed`. Deterministic server rules check whole-word quotes, clauses, English/Hinglish refusals, hedge words, inclusion conditions, vagueness, contradictions, and duplicates.
 - **Missing fields & ordered questions**: Flags only the 7 Round 2 fields (business/purpose, pages, text writer, photos, deadline, design style, and contact method when relevant). Questions are ordered by how many work items they block.
-- **Side-by-side editable review**: Sticky original message on the left (collapsible on mobile), compact Brief / Questions / Blocker map / Checklist tabs on the right, clickable quotes that highlight in the original message, and live recomputation without calling the AI again.
+- **Guided 4-step review**: Walk through **1. Paste message** → **2. Check brief** (side-by-side with the sticky original message) → **3. Questions & blockers** → **4. Checklist & copy**, with plain-English explanations at every step, a clickable step bar, a header **light/dark mode** toggle, clickable quotes that highlight in the original message, and live recomputation without calling the AI again.
 - **Plain-text copy**: Copies Brief, Questions, or Everything formatted for WhatsApp and email with placeholders restored locally and a fallback selectable box if clipboard access is blocked.
 - **Graceful partial mode**: Starts and works even with no API key or when Gemini fails/times out, using keyword rules and flagging everything found as `Unclear` with a clear notice.
 
@@ -156,7 +156,7 @@ npm run eval
 
 - Emails and phone numbers are masked in the browser before anything is sent to the server, and masked again on the server as a safety net.
 - **Names, business names, and street addresses are not automatically hidden.** Check the preview before sending.
-- Request text and AI responses are never logged on the server and never stored in a database, `localStorage`, or `sessionStorage`.
+- Request text and AI responses are never logged on the server and never stored in a database, `localStorage`, or `sessionStorage`. Only your light/dark theme choice is saved locally in `localStorage`.
 - **Free-tier AI notice**: Google Gemini's free tier may use submitted content to improve Google products. Use **made-up client requests only** in this prototype.
 
 ## Known Limits
