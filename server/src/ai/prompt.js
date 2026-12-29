@@ -1,4 +1,6 @@
-// Builds the system instruction and data prompt for Gemini structured requirement extraction.
+// Builds the system instruction and data prompt for structured requirement extraction.
+import { POINT_FIELDS, POINT_TYPES } from './schema.js';
+
 export const SYSTEM_INSTRUCTION = `You extract website project requirements from a single client message.
 
 Rules you must follow:
@@ -17,6 +19,23 @@ Rules you must follow:
 10. Keep dates exactly as written (for example "Friday", "next week", "jaldi chahiye") — never convert them to calendar dates.
 11. If the message has no project request at all, set isWebsiteRequest to false and return an empty points array.
 12. If the message is clearly only for a non-website project (for example a logo only or a mobile app only, with no website requested), set isWebsiteRequest to false.`;
+
+export const JSON_SYSTEM_INSTRUCTION = `${SYSTEM_INSTRUCTION}
+
+Return strictly valid JSON with no markdown or extra text, matching this exact shape:
+{
+  "isWebsiteRequest": boolean,
+  "points": [
+    {
+      "type": ${POINT_TYPES.map((t) => `"${t}"`).join(' | ')},
+      "field": ${POINT_FIELDS.map((f) => `"${f}"`).join(' | ')},
+      "text": "Short plain description supported strictly by quote",
+      "quote": "Exact verbatim words copied from the client message",
+      "doubt": boolean,
+      "doubtReason": "Short reason when doubt is true, or empty string"
+    }
+  ]
+}`;
 
 export function buildExtractionPrompt(maskedText) {
   return `Extract structured requirement items from the client message delimited below.

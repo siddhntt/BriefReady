@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadConfig } from '../src/config.js';
-import { createGeminiClient } from '../src/ai/geminiClient.js';
+import { createAiClient } from '../src/ai/aiClient.js';
 import { maskSensitive } from '../src/core/mask.js';
 import { reviewMessage } from '../src/core/classify.js';
 import { findWholeWordOccurrences, normalizeForMatch } from '../src/core/normalize.js';
@@ -26,18 +26,16 @@ function haystackMatches(items, term) {
 
 async function main() {
   const config = loadConfig();
-  if (!config.geminiApiKey) {
-    console.error('Missing GEMINI_API_KEY in server/.env. Eval requires the real Gemini API.');
+  const aiClient = createAiClient(config);
+  if (!aiClient.isConfigured) {
+    console.error(
+      'Missing GEMINI_API_KEY and GROQ_API_KEY in server/.env. Eval requires at least one AI key.'
+    );
     process.exit(1);
   }
 
   const raw = await readFile(FIXTURE_PATH, 'utf8');
   const samples = JSON.parse(raw);
-  const aiClient = createGeminiClient({
-    apiKey: config.geminiApiKey,
-    model: config.geminiModel,
-    timeoutMs: config.aiTimeoutMs,
-  });
 
   let confirmedTotal = 0;
   let confirmedQuoteFound = 0;
@@ -47,9 +45,13 @@ async function main() {
   let requiredFound = 0;
   let partialCount = 0;
 
-  console.log(
-    `Running BriefReady eval on ${samples.length} samples using ${config.geminiModel}...`
-  );
+  const activeModels = [
+    aiClient.hasPrimary ? config.geminiModel : null,
+    aiClient.hasBackup ? `backup:${config.groqModel}` : null,
+  ]
+    .filter(Boolean)
+    .join(' + ');
+  console.log(`Running BriefReady eval on ${samples.length} samples using ${activeModels}...`);
 
   for (let i = 0; i < samples.length; i += 1) {
     const sample = samples[i];

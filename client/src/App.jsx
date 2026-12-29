@@ -30,6 +30,51 @@ function extractLinksFromQuestions(questions) {
   return links;
 }
 
+function inferPointField(type, text) {
+  const value = text || '';
+  if (type === 'date') return 'deadline';
+  if (type === 'responsibility') {
+    if (/\b(?:photo|photos|picture|pictures|image|images|pics|tasveer)\b/i.test(value)) {
+      return 'photos';
+    }
+    if (/\b(?:text|copy|content|write|writer|likh)\b/i.test(value)) {
+      return 'text_writer';
+    }
+    return 'other';
+  }
+  if (type === 'deliverable') {
+    if (
+      /\b(?:page|pages|home|menu|about|services?|gallery|portfolio|blog|shop|faq|testimonials?|pricing|careers?|contact)\b/i.test(
+        value
+      )
+    ) {
+      return 'pages';
+    }
+    if (/\b(?:website|site|store|business|purpose)\b/i.test(value)) {
+      return 'business';
+    }
+    return 'feature';
+  }
+  if (type === 'constraint') {
+    if (
+      /\b(?:style|design|modern|simple|clean|minimal|colo[u]?r|theme|font|look|feel|layout)\b/i.test(
+        value
+      )
+    ) {
+      return 'design_style';
+    }
+    return 'constraint';
+  }
+  if (
+    type === 'feature' &&
+    /\bcontact\b/i.test(value) &&
+    /\b(?:method|phone|form|email|reach)\b/i.test(value)
+  ) {
+    return 'contact_method';
+  }
+  return 'feature';
+}
+
 export default function App() {
   const [rawText, setRawText] = useState('');
   const [validationError, setValidationError] = useState('');
@@ -45,6 +90,7 @@ export default function App() {
   const [recomputeError, setRecomputeError] = useState('');
   const [confirmNewOpen, setConfirmNewOpen] = useState(false);
   const [mobileOriginalOpen, setMobileOriginalOpen] = useState(false);
+  const [hasCustomLinks, setHasCustomLinks] = useState(false);
 
   const reviewReqSeqRef = useRef(0);
   const recomputeReqSeqRef = useRef(0);
@@ -122,6 +168,7 @@ export default function App() {
       setCheckedIds({});
       setRecomputeError('');
       setConfirmNewOpen(false);
+      setHasCustomLinks(false);
     } catch (err) {
       if (err?.name === 'AbortError' || reviewReqSeqRef.current !== reqId) return;
       if (err?.isNetworkOrWake) {
@@ -190,12 +237,16 @@ export default function App() {
     }
   }
 
+  function getPreservedLinks() {
+    return hasCustomLinks ? extractLinksFromQuestions(review?.questions) : null;
+  }
+
   function handleUpdateText(pointId, text) {
     if (!review) return;
     const nextPoints = review.points.map((p) =>
       p.id === pointId ? { ...p, text, source: 'user' } : p
     );
-    runRecompute(nextPoints, review.excluded, null);
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
   function handleChangeLabel(pointId, label) {
@@ -211,13 +262,13 @@ export default function App() {
           }
         : p
     );
-    runRecompute(nextPoints, review.excluded, null);
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
   function handleDeletePoint(pointId) {
     if (!review) return;
     const nextPoints = review.points.filter((p) => p.id !== pointId);
-    runRecompute(nextPoints, review.excluded, null);
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
   function handleAddPoint({ text, type, label }) {
@@ -226,7 +277,7 @@ export default function App() {
     const nextPoint = {
       id,
       type,
-      field: type === 'date' ? 'deadline' : type === 'responsibility' ? 'other' : 'feature',
+      field: inferPointField(type, text),
       text,
       quote: '',
       quotes: [],
@@ -235,7 +286,7 @@ export default function App() {
       needsReview: false,
       reason: '',
     };
-    runRecompute([...review.points, nextPoint], review.excluded, null);
+    runRecompute([...review.points, nextPoint], review.excluded, getPreservedLinks());
   }
 
   function handleRestoreExcluded(exId) {
@@ -243,10 +294,12 @@ export default function App() {
     const target = review.excluded.find((e) => e.id === exId);
     if (!target) return;
     const nextExcluded = review.excluded.filter((e) => e.id !== exId);
+    const inferredField = inferPointField('deliverable', `${target.text} ${target.quote || ''}`);
+    const restoredType = inferredField === 'pages' ? 'deliverable' : 'feature';
     const restoredPoint = {
       id: `restored_${Date.now()}`,
-      type: 'feature',
-      field: 'feature',
+      type: restoredType,
+      field: inferredField === 'pages' ? 'pages' : 'feature',
       text: target.text,
       quote: target.quote || '',
       quotes: target.quote ? [target.quote] : [],
@@ -255,7 +308,7 @@ export default function App() {
       needsReview: true,
       reason: 'Restored from excluded list; confirm whether it belongs in scope.',
     };
-    runRecompute([...review.points, restoredPoint], nextExcluded, null);
+    runRecompute([...review.points, restoredPoint], nextExcluded, getPreservedLinks());
   }
 
   function handleAddLink(questionId, workId) {
@@ -263,6 +316,7 @@ export default function App() {
     const links = extractLinksFromQuestions(review.questions);
     if (links.some((l) => l.questionId === questionId && l.workId === workId)) return;
     links.push({ questionId, workId });
+    setHasCustomLinks(true);
     runRecompute(review.points, review.excluded, links);
   }
 
@@ -271,6 +325,7 @@ export default function App() {
     const links = extractLinksFromQuestions(review.questions).filter(
       (l) => !(l.questionId === questionId && l.workId === workId)
     );
+    setHasCustomLinks(true);
     runRecompute(review.points, review.excluded, links);
   }
 
@@ -288,6 +343,7 @@ export default function App() {
     setErrorState(null);
     setRawText('');
     setValidationError('');
+    setHasCustomLinks(false);
   }
 
   const confirmedCount = review ? review.points.filter((p) => p.label === 'Confirmed').length : 0;

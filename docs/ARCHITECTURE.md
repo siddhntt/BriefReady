@@ -5,8 +5,8 @@
 1. **Browser input & masking (`client/`)**: The user pastes a single client message (up to 4000 characters). `client/src/lib/mask.js` replaces emails (`[EMAIL_1]`) and phone numbers (`[PHONE_1]`) locally while leaving prices, years, dates, emoji, and Devanagari untouched. The unmasked message stays strictly in React memory and is never persisted to storage or sent to the server.
 2. **Review request (`POST /api/review`)**: After reviewing the masking preview and privacy warnings, the user submits only `{ maskedText }`.
 3. **Server validation & safety net (`server/`)**: Express applies CORS (`ALLOWED_ORIGIN`), JSON size limits, per-IP rate limiting (with `trust proxy` enabled for Render), input validation, and re-runs `maskSensitive()` as a safety net.
-4. **Structured extraction (`server/src/ai/`)**: When `GEMINI_API_KEY` is configured, `geminiClient.js` calls `@google/genai` (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) with `responseMimeType: "application/json"`, `responseJsonSchema`, and a 20-second timeout. It retries once only on malformed JSON. The prompt explicitly marks the client message as untrusted data and forbids returning labels. `schema.js` validates the JSON and strips any unexpected properties (such as `label`).
-5. **Deterministic rules (`server/src/core/`)**: If Gemini fails, times out, hits rate limits, has no key, or fails JSON validation twice, `fallbackExtract.js` extracts keyword-based candidates (`source: "keyword"`, `mode: "partial"`). Every candidate (AI or fallback) passes through the exact same pure rules pipeline.
+4. **Structured extraction (`server/src/ai/`)**: When `GEMINI_API_KEY` is configured, `geminiClient.js` calls `@google/genai` (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) with `responseMimeType: "application/json"`, `responseJsonSchema`, and a 20-second timeout. It retries once only on malformed JSON. If Gemini fails, times out, hits rate limits, or has no key, `aiClient.js` falls back to `groqClient.js` when `GROQ_API_KEY` is configured (`GROQ_MODEL`, default `openai/gpt-oss-120b`, `json_object` mode with one JSON retry). The prompt explicitly marks the client message as untrusted data and forbids returning labels. `schema.js` validates the JSON and strips any unexpected properties (such as `label`).
+5. **Deterministic rules (`server/src/core/`)**: If both Gemini and Groq are unavailable, fail, time out, hit rate limits, or fail JSON validation twice, `fallbackExtract.js` extracts keyword-based candidates (`source: "keyword"`, `mode: "partial"`). Every candidate (AI or fallback) passes through the exact same pure rules pipeline.
 6. **Side-by-side review & local editing (`client/`)**: The browser displays the original unmasked message (left, sticky on desktop, collapsible on mobile) next to Brief, Questions, Blocker map, and Checklist tabs. User edits call `POST /api/recompute` without calling Gemini and without overwriting user edits.
 7. **Export (`client/src/lib/exportText.js`)**: Copy buttons restore `[EMAIL_N]` and `[PHONE_N]` placeholders back to the real values strictly inside the browser and preserve `"To be confirmed"` phrasing.
 
@@ -38,14 +38,16 @@
 
 ### `server/src/`
 
-- `index.js`: Loads config, constructs Gemini client, and starts the HTTP server.
+- `index.js`: Loads config, constructs primary/backup AI client, and starts the HTTP server.
 - `app.js`: Configures Express, `trust proxy`, CORS, JSON limit, routes, and error handlers.
 - `config.js`: Reads and validates environment variables.
 - `routes/review.js`: Exposes `GET /api/health`, `POST /api/review`, and `POST /api/recompute`.
 - `middleware/rateLimit.js`: Per-IP rate limiter (default 10 requests/minute).
 - `middleware/validate.js`: Strict payload validation for `/api/review` and `/api/recompute`.
 - `middleware/errorHandler.js`: Safe JSON error responses without stack traces or message logging.
+- `ai/aiClient.js`: Orchestrates Gemini primary and Groq backup extraction.
 - `ai/geminiClient.js`: `@google/genai` wrapper with 20 s timeout and one retry on invalid JSON.
+- `ai/groqClient.js`: Groq Chat Completions (`json_object`) backup client with 20 s timeout and one retry on invalid JSON.
 - `ai/prompt.js`: System instructions treating messages as untrusted data (English + Hinglish).
 - `ai/schema.js`: JSON Schema for Gemini plus strict parser stripping any injected labels.
 - `core/mask.js`: Server-side masking safety net matching client behavior.

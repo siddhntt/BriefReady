@@ -29,6 +29,8 @@ export function loadConfig(env = process.env) {
     nodeEnv: env.NODE_ENV || 'development',
     geminiApiKey: (env.GEMINI_API_KEY || '').trim(),
     geminiModel: (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
+    groqApiKey: (env.GROQ_API_KEY || '').trim(),
+    groqModel: (env.GROQ_MODEL || 'openai/gpt-oss-120b').trim(),
     allowedOrigins,
     maxInputChars,
     rateLimitPerMinute,

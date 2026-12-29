@@ -42,7 +42,7 @@ Built for freelancers, small studios, and student teams.
 │   └── tests/                 # Vitest + Testing Library unit and UI tests
 └── server/                    # Node.js + Express ES-module API server
     ├── scripts/               # Manual real-API evaluation runner (eval.js)
-    ├── src/ai/                # Gemini client (@google/genai), prompt, and JSON schema check
+    ├── src/ai/                # Gemini primary, Groq backup, prompt, and JSON schema check
     ├── src/core/              # Pure deterministic rules, missing fields, blockers, fallback
     ├── src/data/              # Word lists, fixed Round 2 fields, and plain-text templates
     ├── src/middleware/        # Rate limiter, payload validation, and safe error handler
@@ -92,6 +92,8 @@ Open `http://localhost:5173` in your browser and click **Try the bakery example*
 | `server/.env` | `PORT`                  | `5000`                  | Port the Express server listens on (`10000` on Render).    |
 | `server/.env` | `GEMINI_API_KEY`        | _(empty)_               | Google Gemini API key. Blank runs partial rule-based mode. |
 | `server/.env` | `GEMINI_MODEL`          | `gemini-3.5-flash-lite` | Gemini model ID passed to `@google/genai`.                 |
+| `server/.env` | `GROQ_API_KEY`          | _(empty)_               | Optional backup Groq API key used if Gemini fails/limits.  |
+| `server/.env` | `GROQ_MODEL`            | `openai/gpt-oss-120b`   | Backup Groq model ID used when `GROQ_API_KEY` is set.      |
 | `server/.env` | `ALLOWED_ORIGIN`        | `http://localhost:5173` | Allowed browser origin(s) for CORS (comma-separated).      |
 | `server/.env` | `MAX_INPUT_CHARS`       | `4000`                  | Maximum client message length accepted by the server.      |
 | `server/.env` | `RATE_LIMIT_PER_MINUTE` | `10`                    | Requests per IP per minute on review/recompute routes.     |
@@ -132,6 +134,8 @@ npm run eval
      - `PORT=10000`
      - `GEMINI_API_KEY=<your-real-key>`
      - `GEMINI_MODEL=gemini-3.5-flash-lite`
+     - `GROQ_API_KEY=<optional-backup-key>`
+     - `GROQ_MODEL=openai/gpt-oss-120b`
      - `ALLOWED_ORIGIN=http://localhost:5173` (temporarily — update in step 4)
      - `MAX_INPUT_CHARS=4000`
      - `RATE_LIMIT_PER_MINUTE=10`

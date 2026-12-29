@@ -167,4 +167,59 @@ describe('App UI flow', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.getByLabelText('Client message').value).toContain('bakery');
   });
+
+  it('preserves custom blocker links across brief edits and infers field for manual points', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/api/review')) {
+        return { ok: true, json: async () => MOCK_REVIEW_RESPONSE };
+      }
+      const body = JSON.parse(init.body);
+      const addedLinks = Array.isArray(body.links) ? body.links : [];
+      return {
+        ok: true,
+        json: async () => ({
+          questions: MOCK_REVIEW_RESPONSE.questions.map((q) => ({
+            ...q,
+            blocks: addedLinks.filter((l) => l.questionId === q.id).map((l) => l.workId),
+          })),
+          work: MOCK_REVIEW_RESPONSE.work,
+          checklist: MOCK_REVIEW_RESPONSE.checklist,
+          doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    await waitFor(() => screen.getByRole('tab', { name: 'Blocker map' }));
+
+    // Add a custom blocker link in the Blocker map tab
+    fireEvent.click(screen.getByRole('tab', { name: 'Blocker map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    // Switch back to Brief and add a manual responsibility point
+    fireEvent.click(screen.getByRole('tab', { name: 'Brief' }));
+    fireEvent.change(screen.getByLabelText('New point text'), {
+      target: { value: 'Client will write the text' },
+    });
+    fireEvent.change(screen.getByLabelText('Point type'), {
+      target: { value: 'responsibility' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    const thirdBody = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(Array.isArray(thirdBody.links)).toBe(true);
+    expect(thirdBody.links).toEqual(
+      expect.arrayContaining([
+        { questionId: 'q_pt_2', workId: 'feature_pt_2' },
+        { questionId: 'q_pt_2', workId: 'layout_nav' },
+      ])
+    );
+    const addedPoint = thirdBody.points.find((p) => p.text === 'Client will write the text');
+    expect(addedPoint.field).toBe('text_writer');
+  });
 });
