@@ -70,11 +70,7 @@ export default function PointRow({
               <button type="submit" className="btn btn-small btn-primary">
                 Save
               </button>
-              <button
-                type="button"
-                className="btn btn-small"
-                onClick={() => setEditing(false)}
-              >
+              <button type="button" className="btn btn-small" onClick={() => setEditing(false)}>
                 Cancel
               </button>
             </form>

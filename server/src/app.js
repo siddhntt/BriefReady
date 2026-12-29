@@ -5,7 +5,12 @@ import { createReviewRouter } from './routes/review.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { recomputeBrief, reviewMessage } from './core/classify.js';
 
-export function createApp({ config, aiClient, runReview = reviewMessage, runRecompute = recomputeBrief }) {
+export function createApp({
+  config,
+  aiClient,
+  runReview = reviewMessage,
+  runRecompute = recomputeBrief,
+}) {
   const app = express();
 
   // Required for accurate per-IP rate limiting behind Render / reverse proxies.

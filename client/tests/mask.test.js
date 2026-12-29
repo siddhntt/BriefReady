@@ -20,7 +20,8 @@ describe('client maskSensitive', () => {
   });
 
   it('does not mask prices, years, or dates', () => {
-    const msg = 'Budget ₹50,000, Rs. 15000, $1,200.50, 25000/-. Launch 12/05/2026 or 2026-12-29 in 2026.';
+    const msg =
+      'Budget ₹50,000, Rs. 15000, $1,200.50, 25000/-. Launch 12/05/2026 or 2026-12-29 in 2026.';
     const { maskedText, items } = maskSensitive(msg);
     expect(maskedText).toBe(msg);
     expect(items).toEqual([]);

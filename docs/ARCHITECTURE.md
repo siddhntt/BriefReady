@@ -27,13 +27,17 @@
 ## File Guide
 
 ### Root
-- `package.json`: Convenience scripts (`install:all`, `dev`, `test`, `build`, `eval`).
+
+- `.editorconfig`, `.prettierrc.json`, `.prettierignore`: Shared editor and Prettier formatting rules.
+- `package.json`: Convenience scripts (`install:all`, `dev`, `test`, `build`, `eval`, `format`, `format:check`).
 - `render.yaml`: Render free-tier web service blueprint pointing to `server/`.
 - `docs/ARCHITECTURE.md`: This architecture and rules reference.
+- `docs/PROJECT_PLAN.md`: Round 1 proposal mapping, success targets, and open items.
 - `docs/TEST_CASES.md`: Edge cases and expected behavior matrix.
 - `README.md`: Plain-English guide, setup, deployment, privacy notes, and credits.
 
 ### `server/src/`
+
 - `index.js`: Loads config, constructs Gemini client, and starts the HTTP server.
 - `app.js`: Configures Express, `trust proxy`, CORS, JSON limit, routes, and error handlers.
 - `config.js`: Reads and validates environment variables.
@@ -62,6 +66,7 @@
 - `data/templates.js`: Plain-text question and "Done when" templates.
 
 ### `client/src/`
+
 - `main.jsx`: Mounts React app and CSS stylesheets.
 - `App.jsx`: Manages input, masking preview, API calls, stale-response guards, editing, and tabs.
 - `api/reviewApi.js`: `fetch` wrapper for `/api/review` and `/api/recompute` with timeout handling.

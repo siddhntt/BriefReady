@@ -19,17 +19,11 @@ export default function Checklist({ checklist, checkedIds, onToggle }) {
               return (
                 <li key={item.id} className={`checklist-item${isDone ? ' done' : ''}`}>
                   <label>
-                    <input
-                      type="checkbox"
-                      checked={isDone}
-                      onChange={() => onToggle(item.id)}
-                    />
+                    <input type="checkbox" checked={isDone} onChange={() => onToggle(item.id)} />
                     <div>
                       <span>{item.text}</span>
                       {item.blockedBy && item.blockedBy.length > 0 && (
-                        <p className="point-reason">
-                          Waiting on: {item.blockedBy.join('; ')}
-                        </p>
+                        <p className="point-reason">Waiting on: {item.blockedBy.join('; ')}</p>
                       )}
                     </div>
                   </label>

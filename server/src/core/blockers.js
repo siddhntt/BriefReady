@@ -12,9 +12,30 @@ function getPageConceptsFromPoints(points) {
     for (const pageKey of PAGE_CONCEPTS) {
       if (concepts.has(pageKey)) {
         // Only treat non-contact concepts as pages if they're page-type points or explicit page names.
-        if (p.field === 'pages' || p.type === 'deliverable' || pageKey === 'contact' || pageKey === 'menu' || pageKey === 'gallery' || pageKey === 'blog' || pageKey === 'about' || pageKey === 'services' || pageKey === 'home' || pageKey === 'faq' || pageKey === 'portfolio' || pageKey === 'pricing' || pageKey === 'careers' || pageKey === 'testimonials' || pageKey === 'shop') {
+        if (
+          p.field === 'pages' ||
+          p.type === 'deliverable' ||
+          pageKey === 'contact' ||
+          pageKey === 'menu' ||
+          pageKey === 'gallery' ||
+          pageKey === 'blog' ||
+          pageKey === 'about' ||
+          pageKey === 'services' ||
+          pageKey === 'home' ||
+          pageKey === 'faq' ||
+          pageKey === 'portfolio' ||
+          pageKey === 'pricing' ||
+          pageKey === 'careers' ||
+          pageKey === 'testimonials' ||
+          pageKey === 'shop'
+        ) {
           // Do not create a separate "Shop page" if the point is purely a vague feature like "online ordering".
-          if (pageKey === 'shop' && !/\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i.test(`${p.text || ''} ${p.quote || ''}`)) {
+          if (
+            pageKey === 'shop' &&
+            !/\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i.test(
+              `${p.text || ''} ${p.quote || ''}`
+            )
+          ) {
             continue;
           }
           allPages.add(pageKey);
@@ -69,7 +90,14 @@ export function buildWorkItems(points) {
   // One work item per uncertain feature point (avoid duplicating page work items).
   for (const p of points) {
     if (p.label !== 'Unclear') continue;
-    if (p.field === 'deadline' || p.field === 'design_style' || p.field === 'text_writer' || p.field === 'photos' || p.field === 'contact_method' || p.field === 'business') {
+    if (
+      p.field === 'deadline' ||
+      p.field === 'design_style' ||
+      p.field === 'text_writer' ||
+      p.field === 'photos' ||
+      p.field === 'contact_method' ||
+      p.field === 'business'
+    ) {
       continue;
     }
     if (p.field === 'pages') continue;
@@ -110,7 +138,9 @@ export function buildDefaultLinks(questionDrafts, workItems, points) {
   const hasVisualDesign = workItems.some((w) => w.id === 'visual_design');
   const hasFinalSchedule = workItems.some((w) => w.id === 'final_schedule');
   const hasConfirmedPage = points.some(
-    (p) => p.label === 'Confirmed' && PAGE_CONCEPTS.some((k) => extractConcepts(`${p.text || ''} ${p.quote || ''}`).has(k))
+    (p) =>
+      p.label === 'Confirmed' &&
+      PAGE_CONCEPTS.some((k) => extractConcepts(`${p.text || ''} ${p.quote || ''}`).has(k))
   );
 
   function addLink(questionId, workId) {
@@ -136,7 +166,9 @@ export function buildDefaultLinks(questionDrafts, workItems, points) {
     } else if (q.field === 'pages' && !hasConfirmedPage) {
       const point = points.find((p) => p.id === q.pointId);
       const pageMatches = point
-        ? PAGE_CONCEPTS.filter((k) => extractConcepts(`${point.text || ''} ${point.quote || ''}`).has(k))
+        ? PAGE_CONCEPTS.filter((k) =>
+            extractConcepts(`${point.text || ''} ${point.quote || ''}`).has(k)
+          )
         : [];
       if (pageMatches.length === 1 && workItems.some((w) => w.id === `page_${pageMatches[0]}`)) {
         addLink(q.id, `page_${pageMatches[0]}`);

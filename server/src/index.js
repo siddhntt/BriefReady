@@ -13,6 +13,8 @@ const aiClient = createGeminiClient({
 const app = createApp({ config, aiClient });
 
 app.listen(config.port, () => {
-  const modeLabel = aiClient.isConfigured ? `Gemini (${config.geminiModel})` : 'partial rule-based (no API key)';
+  const modeLabel = aiClient.isConfigured
+    ? `Gemini (${config.geminiModel})`
+    : 'partial rule-based (no API key)';
   console.log(`BriefReady server listening on port ${config.port} [${modeLabel}]`);
 });

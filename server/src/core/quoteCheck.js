@@ -46,7 +46,8 @@ const SUPPORTING_CONCEPTS = {
   gallery: ['gallery', 'photos'],
 };
 
-const CONTACT_METHOD_EVIDENCE_RE = /\b(?:call|phone|email|mail|form|whatsapp|dm|sms|reach|message)\b|\[(?:email|phone)_\d+\]/i;
+const CONTACT_METHOD_EVIDENCE_RE =
+  /\b(?:call|phone|email|mail|form|whatsapp|dm|sms|reach|message)\b|\[(?:email|phone)_\d+\]/i;
 const PAYMENT_SHORT_RE = /\bpay(?:ment|ing|ments)?\b|\bupi\b|\brazorpay\b|\bstripe\b|\bcheckout\b/i;
 const ORDER_SHORT_RE = /\border(?:ing|s)?\b/i;
 
@@ -59,7 +60,11 @@ export function quoteSupportsText(text, quote, field) {
     if (!STRICT_CONCEPTS.has(concept)) continue;
 
     // Allow contact_method descriptions like "Contact via phone" when quote has phone/email/call.
-    if (concept === 'contact' && field === 'contact_method' && CONTACT_METHOD_EVIDENCE_RE.test(quoteNorm)) {
+    if (
+      concept === 'contact' &&
+      field === 'contact_method' &&
+      CONTACT_METHOD_EVIDENCE_RE.test(quoteNorm)
+    ) {
       continue;
     }
     if (concept === 'online_payment' && PAYMENT_SHORT_RE.test(quoteNorm)) continue;
@@ -82,7 +87,11 @@ export function checkQuote(point, messageNorm) {
 
   const occurrences = findWholeWordOccurrences(messageNorm, quoteNorm);
   if (occurrences.length === 0) {
-    return { ok: false, occurrences: [], reason: 'Quote does not appear in message as whole words.' };
+    return {
+      ok: false,
+      occurrences: [],
+      reason: 'Quote does not appear in message as whole words.',
+    };
   }
 
   const support = quoteSupportsText(point.text, point.quote, point.field);

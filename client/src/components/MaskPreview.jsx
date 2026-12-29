@@ -42,9 +42,7 @@ export default function MaskPreview({ maskedText, items }) {
         </p>
       )}
       <div className="privacy-notes">
-        <p className="privacy-warning">
-          Names and addresses are not hidden. Check before sending.
-        </p>
+        <p className="privacy-warning">Names and addresses are not hidden. Check before sending.</p>
         <p>Prototype on a free AI tier: use made-up requests only.</p>
       </div>
     </section>

@@ -23,7 +23,10 @@ function getCoveredFields(points, excluded) {
     if (p.type === 'date') covered.add('deadline');
     if (p.field === 'pages') covered.add('pages');
     if (concepts.has('photos')) covered.add('photos');
-    if (p.field === 'text_writer' || (p.type === 'responsibility' && /\b(?:text|copy|content|write)\b/i.test(text))) {
+    if (
+      p.field === 'text_writer' ||
+      (p.type === 'responsibility' && /\b(?:text|copy|content|write)\b/i.test(text))
+    ) {
       covered.add('text_writer');
     }
     if (p.field === 'design_style') covered.add('design_style');
@@ -59,7 +62,12 @@ export function buildMissingFields(points, excluded = []) {
 
     missing.push({
       id: `missing_${def.field}`,
-      type: def.field === 'deadline' ? 'date' : def.field === 'text_writer' || def.field === 'photos' ? 'responsibility' : 'constraint',
+      type:
+        def.field === 'deadline'
+          ? 'date'
+          : def.field === 'text_writer' || def.field === 'photos'
+            ? 'responsibility'
+            : 'constraint',
       field: def.field,
       text: def.missingText,
       quote: '',

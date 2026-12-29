@@ -8,9 +8,12 @@
     "dev": "concurrently -k -n server,client -c green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "test": "npm --prefix server test && npm --prefix client test",
     "build": "npm --prefix client run build",
-    "eval": "npm --prefix server run eval"
+    "eval": "npm --prefix server run eval",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "prettier": "^3.10.3"
   }
 }

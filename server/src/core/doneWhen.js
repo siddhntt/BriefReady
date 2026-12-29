@@ -22,7 +22,10 @@ export function buildDoneWhen(points) {
     const concepts = extractConcepts(`${p.text || ''} ${p.quote || ''}`);
     const pageMatches = PAGE_CONCEPTS.filter((k) => {
       if (!concepts.has(k)) return false;
-      if (k === 'shop' && !/\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i.test(`${p.text || ''} ${p.quote || ''}`)) {
+      if (
+        k === 'shop' &&
+        !/\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i.test(`${p.text || ''} ${p.quote || ''}`)
+      ) {
         return false;
       }
       return true;

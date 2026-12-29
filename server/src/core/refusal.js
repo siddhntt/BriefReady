@@ -33,7 +33,8 @@ const CLEAR_REFUSAL_PATTERNS = [
   /\bbina\s+[a-z0-9]/i,
 ];
 
-const BARE_LIST_REFUSAL_START_RE = /^(?:and\s+|we\s+want\s+|please\s+)?(?:no|without|don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|skip|exclude)\b/i;
+const BARE_LIST_REFUSAL_START_RE =
+  /^(?:and\s+|we\s+want\s+|please\s+)?(?:no|without|don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|skip|exclude)\b/i;
 const FINITE_POSITIVE_VERB_RE =
   /\b(?:need|needs|want|wants|should|have|has|include|includes|add|send|provide|make|build|create|give|put|keep|use|prefer|will|we'll|chahiye|bhej|rakhna|banana|hai|hain)\b/i;
 
@@ -89,10 +90,13 @@ export function evaluateRefusal(clause, quoteNorm = '') {
   if (matchesClearRefusal(text)) {
     // Handle mixed positive+refusal inside one clause only if quote is clearly NOT in the refused tail.
     // Split on "and no " / "with no " / "not " if needed for precision.
-    const withNoMatch = /\b(?:no|without|don't\s+need|do\s+not\s+need|don't\s+want|skip|exclude)\b/i.exec(text);
+    const withNoMatch =
+      /\b(?:no|without|don't\s+need|do\s+not\s+need|don't\s+want|skip|exclude)\b/i.exec(text);
     const quoteIdx = quoteNorm ? text.indexOf(quoteNorm) : -1;
     const isHinglishTailRefusal =
-      /(?:nahi\s+chahiye|nhi\s+chahiye|nahi\s+chaiye|zaroorat\s+nahi|zarurat\s+nahi|mat\s+\w+|hata\s+do|nahi\s+rakhna)/i.test(text);
+      /(?:nahi\s+chahiye|nhi\s+chahiye|nahi\s+chaiye|zaroorat\s+nahi|zarurat\s+nahi|mat\s+\w+|hata\s+do|nahi\s+rakhna)/i.test(
+        text
+      );
 
     if (
       withNoMatch &&
@@ -115,7 +119,10 @@ export function evaluateRefusal(clause, quoteNorm = '') {
     for (let i = clause.clauseIndex - 1; i >= 0; i -= 1) {
       const prev = clause.sentenceClauses[i];
       const prevText = (prev.normText || prev.text || '').trim();
-      if (BARE_LIST_REFUSAL_START_RE.test(prevText) && !NON_REFUSAL_NEGATION_PATTERNS.some((r) => r.test(prevText))) {
+      if (
+        BARE_LIST_REFUSAL_START_RE.test(prevText) &&
+        !NON_REFUSAL_NEGATION_PATTERNS.some((r) => r.test(prevText))
+      ) {
         const isShortListFragment =
           clause.text.split(/\s+/).length <= 5 && !FINITE_POSITIVE_VERB_RE.test(text);
         if (isShortListFragment) {

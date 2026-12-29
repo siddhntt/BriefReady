@@ -47,7 +47,9 @@ async function main() {
   let requiredFound = 0;
   let partialCount = 0;
 
-  console.log(`Running BriefReady eval on ${samples.length} samples using ${config.geminiModel}...`);
+  console.log(
+    `Running BriefReady eval on ${samples.length} samples using ${config.geminiModel}...`
+  );
 
   for (let i = 0; i < samples.length; i += 1) {
     const sample = samples[i];
@@ -93,16 +95,22 @@ async function main() {
     }
   }
 
-  const quotePct = confirmedTotal ? ((confirmedQuoteFound / confirmedTotal) * 100).toFixed(1) : '100.0';
+  const quotePct = confirmedTotal
+    ? ((confirmedQuoteFound / confirmedTotal) * 100).toFixed(1)
+    : '100.0';
   const recallPct = requiredTotal ? ((requiredFound / requiredTotal) * 100).toFixed(1) : '100.0';
 
   console.log('\n=== BriefReady Eval Summary ===');
   console.log(`Samples run: ${samples.length} (partial fallbacks: ${partialCount})`);
-  console.log(`Confirmed quotes found verbatim: ${confirmedQuoteFound}/${confirmedTotal} (${quotePct}%) [target: 100%]`);
+  console.log(
+    `Confirmed quotes found verbatim: ${confirmedQuoteFound}/${confirmedTotal} (${quotePct}%) [target: 100%]`
+  );
   console.log(
     `Refused/unsure items marked Confirmed: ${forbiddenConfirmedViolations}/${forbiddenConfirmedTotal} [target: 0]`
   );
-  console.log(`Stated requirements found: ${requiredFound}/${requiredTotal} (${recallPct}%) [target: >= 85%]`);
+  console.log(
+    `Stated requirements found: ${requiredFound}/${requiredTotal} (${recallPct}%) [target: >= 85%]`
+  );
 }
 
 main().catch((err) => {

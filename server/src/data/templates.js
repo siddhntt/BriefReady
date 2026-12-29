@@ -19,8 +19,7 @@ export const PAGE_DONE_WHEN_TEMPLATES = {
     'Blog page is done when it displays [To be confirmed: post format, categories, and initial articles].',
   shop: () =>
     'Shop page is done when it lists [To be confirmed: products, pricing display, and checkout flow].',
-  faq: () =>
-    'FAQ page is done when it lists [To be confirmed: approved questions and answers].',
+  faq: () => 'FAQ page is done when it lists [To be confirmed: approved questions and answers].',
   testimonials: () =>
     'Testimonials section is done when it displays [To be confirmed: approved client quotes].',
   pricing: () =>
@@ -64,7 +63,10 @@ export function buildUnclearQuestion(point) {
   if (point.field === 'business') {
     return `Could you clarify ${quote} so we know the main purpose of the website?`;
   }
-  if (lowerText.includes('online ordering') || (point.quote || '').toLowerCase().includes('ordering')) {
+  if (
+    lowerText.includes('online ordering') ||
+    (point.quote || '').toLowerCase().includes('ordering')
+  ) {
     return `Should online ordering be included in this version or saved for later?`;
   }
   if (point.reason && /uncertain refusal reach/i.test(point.reason)) {

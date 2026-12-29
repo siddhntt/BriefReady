@@ -263,8 +263,11 @@ function mergeDuplicates(points) {
 
     const idx = byKey.get(key);
     const prev = merged[idx];
-    const cautiousLabel = prev.label === 'Unclear' || p.label === 'Unclear' ? 'Unclear' : 'Confirmed';
-    const quoteSet = new Set([...(prev.quotes || [prev.quote]), ...(p.quotes || [p.quote])].filter(Boolean));
+    const cautiousLabel =
+      prev.label === 'Unclear' || p.label === 'Unclear' ? 'Unclear' : 'Confirmed';
+    const quoteSet = new Set(
+      [...(prev.quotes || [prev.quote]), ...(p.quotes || [p.quote])].filter(Boolean)
+    );
     const combinedQuotes = Array.from(quoteSet);
 
     merged[idx] = {
@@ -349,7 +352,9 @@ export function buildBriefOutput(points, excluded, userLinks = null) {
   const doneWhen = buildDoneWhen(points);
   const checklist = buildChecklist(work, questions);
 
-  const publicPoints = points.map(({ messagePos: _pos, vagueWord: _vw, contradiction: _c, ...rest }) => rest);
+  const publicPoints = points.map(
+    ({ messagePos: _pos, vagueWord: _vw, contradiction: _c, ...rest }) => rest
+  );
   const publicExcluded = excluded.map(({ field: _f, type: _t, ...rest }) => rest);
 
   return {

@@ -15,10 +15,7 @@ export function normalizeQuotesAndLineBreaks(str) {
 }
 
 export function normalizeForMatch(str) {
-  return normalizeQuotesAndLineBreaks(str)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  return normalizeQuotesAndLineBreaks(str).replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;

@@ -5,7 +5,10 @@ function restore(text, map) {
   return restorePlaceholders(text || '', map);
 }
 
-export function formatBriefText({ points = [], excluded = [], work = [], doneWhen = [] }, maskMap = {}) {
+export function formatBriefText(
+  { points = [], excluded = [], work = [], doneWhen = [] },
+  maskMap = {}
+) {
   const confirmed = points.filter((p) => p.label === 'Confirmed');
   const unclear = points.filter((p) => p.label === 'Unclear');
   const missing = points.filter((p) => p.label === 'Missing');

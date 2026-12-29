@@ -151,9 +151,7 @@ describe('API endpoints', () => {
 
   it('enforces ALLOWED_ORIGIN CORS restriction', async () => {
     const app = createApp({ config: baseConfig, aiClient: { isConfigured: false } });
-    const blocked = await request(app)
-      .get('/api/health')
-      .set('Origin', 'https://evil.example.com');
+    const blocked = await request(app).get('/api/health').set('Origin', 'https://evil.example.com');
     expect(blocked.status).toBe(403);
     expect(blocked.body.error).toMatch(/origin/i);
   });

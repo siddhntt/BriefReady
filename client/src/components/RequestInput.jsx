@@ -4,13 +4,7 @@ export const MAX_INPUT_CHARS = 4000;
 export const BAKERY_EXAMPLE =
   "Hi! Need a modern website for our bakery, jaldi chahiye. It should have a menu and contact page. Maybe online ordering later. We'll send photos.";
 
-export default function RequestInput({
-  value,
-  onChange,
-  onUseExample,
-  validationError,
-  disabled,
-}) {
+export default function RequestInput({ value, onChange, onUseExample, validationError, disabled }) {
   const length = value.length;
   const overLimit = length > MAX_INPUT_CHARS;
 
@@ -20,12 +14,7 @@ export default function RequestInput({
         <label htmlFor="client-message-input" className="input-label">
           Client message
         </label>
-        <button
-          type="button"
-          className="link-btn"
-          onClick={onUseExample}
-          disabled={disabled}
-        >
+        <button type="button" className="link-btn" onClick={onUseExample} disabled={disabled}>
           Try the bakery example
         </button>
       </div>
@@ -48,10 +37,7 @@ export default function RequestInput({
             ? `Message is ${length - MAX_INPUT_CHARS} characters over the ${MAX_INPUT_CHARS} character limit.`
             : validationError || ''}
         </span>
-        <span
-          id="input-counter"
-          className={`char-counter${overLimit ? ' over-limit' : ''}`}
-        >
+        <span id="input-counter" className={`char-counter${overLimit ? ' over-limit' : ''}`}>
           {length} / {MAX_INPUT_CHARS}
         </span>
       </div>

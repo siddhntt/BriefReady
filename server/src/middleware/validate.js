@@ -64,7 +64,12 @@ export function validateRecompute(req, res, next) {
   }
 
   for (const ex of excluded) {
-    if (!ex || typeof ex !== 'object' || !isPlainString(ex.id, 120) || !isPlainString(ex.text, 500)) {
+    if (
+      !ex ||
+      typeof ex !== 'object' ||
+      !isPlainString(ex.id, 120) ||
+      !isPlainString(ex.text, 500)
+    ) {
       return res.status(400).json({ error: 'Invalid excluded item.' });
     }
   }

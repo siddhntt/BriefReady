@@ -12,7 +12,8 @@ export const REQUIRED_FIELDS = [
     label: 'Pages needed',
     category: 'scope',
     missingText: 'Pages needed for the website',
-    defaultQuestion: 'Which pages should the website include (for example Home, About, Services, Contact)?',
+    defaultQuestion:
+      'Which pages should the website include (for example Home, About, Services, Contact)?',
   },
   {
     field: 'text_writer',

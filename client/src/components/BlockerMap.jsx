@@ -104,7 +104,9 @@ export default function BlockerMap({ questions, work, onAddLink, onRemoveLink })
           <span className="section-count">{canStartItems.length}</span>
         </div>
         {canStartItems.length === 0 ? (
-          <p className="empty-state">Nothing can start yet until at least one blocker is cleared.</p>
+          <p className="empty-state">
+            Nothing can start yet until at least one blocker is cleared.
+          </p>
         ) : (
           <ul className="can-start-list">
             {canStartItems.map((w) => (

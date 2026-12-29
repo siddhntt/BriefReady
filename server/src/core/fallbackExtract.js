@@ -105,7 +105,8 @@ export function fallbackExtract(rawText) {
 
   // Fallback bare website mention if no "website for X" matched.
   if (!points.some((p) => p.field === 'business')) {
-    const bareSite = findRawPhraseMatch(rawText, 'website') || findRawPhraseMatch(rawText, 'landing page');
+    const bareSite =
+      findRawPhraseMatch(rawText, 'website') || findRawPhraseMatch(rawText, 'landing page');
     if (bareSite) {
       addItem('business:bare_website', {
         type: 'deliverable',
@@ -183,7 +184,10 @@ export function fallbackExtract(rawText) {
 
   for (const word of VAGUE_TIME_WORDS) {
     const match = findRawPhraseMatch(rawText, word);
-    if (match && !points.some((p) => p.field === 'deadline' && normalizeForMatch(p.quote).includes(word))) {
+    if (
+      match &&
+      !points.some((p) => p.field === 'deadline' && normalizeForMatch(p.quote).includes(word))
+    ) {
       addItem(`deadline_vague:${word}`, {
         type: 'date',
         field: 'deadline',

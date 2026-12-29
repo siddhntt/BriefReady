@@ -1,10 +1,6 @@
 // Copy bar exporting Brief, Questions, or Everything with masked placeholders restored locally.
 import { useEffect, useRef, useState } from 'react';
-import {
-  formatBriefText,
-  formatEverythingText,
-  formatQuestionsText,
-} from '../lib/exportText.js';
+import { formatBriefText, formatEverythingText, formatQuestionsText } from '../lib/exportText.js';
 
 export default function CopyBar({ briefData, maskMap }) {
   const [statusMessage, setStatusMessage] = useState('');
@@ -77,11 +73,7 @@ export default function CopyBar({ briefData, maskMap }) {
             <label htmlFor="clipboard-fallback-text" className="input-label">
               Copy manually (Ctrl+C / Cmd+C)
             </label>
-            <button
-              type="button"
-              className="btn btn-small"
-              onClick={() => setFallbackText('')}
-            >
+            <button type="button" className="btn btn-small" onClick={() => setFallbackText('')}>
               Close
             </button>
           </div>

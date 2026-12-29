@@ -147,11 +147,7 @@ export default function BriefPanel({
           <label htmlFor="new-point-type" className="sr-only">
             Point type
           </label>
-          <select
-            id="new-point-type"
-            value={newType}
-            onChange={(e) => setNewType(e.target.value)}
-          >
+          <select id="new-point-type" value={newType} onChange={(e) => setNewType(e.target.value)}>
             <option value="deliverable">Deliverable</option>
             <option value="feature">Feature</option>
             <option value="constraint">Constraint</option>

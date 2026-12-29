@@ -51,15 +51,33 @@ const MOCK_REVIEW_RESPONSE = {
   ],
   excluded: [{ id: 'ex_1', text: 'Blog', quote: 'no blog', reason: 'Clearly refused.' }],
   questions: [
-    { id: 'q_pt_2', pointId: 'pt_2', text: 'Should online ordering be included?', category: 'scope', blocks: ['feature_pt_2'] },
+    {
+      id: 'q_pt_2',
+      pointId: 'pt_2',
+      text: 'Should online ordering be included?',
+      category: 'scope',
+      blocks: ['feature_pt_2'],
+    },
   ],
   work: [
     { id: 'layout_nav', title: 'Page layout and navigation', canStart: true },
     { id: 'feature_pt_2', title: 'Online ordering', canStart: false },
   ],
   checklist: [
-    { id: 'chk_layout_nav', workId: 'layout_nav', text: 'Page layout and navigation', group: 'ready', blockedBy: [] },
-    { id: 'chk_feature_pt_2', workId: 'feature_pt_2', text: 'Online ordering', group: 'waiting', blockedBy: ['Should online ordering be included?'] },
+    {
+      id: 'chk_layout_nav',
+      workId: 'layout_nav',
+      text: 'Page layout and navigation',
+      group: 'ready',
+      blockedBy: [],
+    },
+    {
+      id: 'chk_feature_pt_2',
+      workId: 'feature_pt_2',
+      text: 'Online ordering',
+      group: 'waiting',
+      blockedBy: ['Should online ordering be included?'],
+    },
   ],
   doneWhen: ['Website for a bakery: To be confirmed'],
 };
@@ -74,8 +92,12 @@ describe('App UI flow', () => {
 
     render(<App />);
 
-    expect(screen.getByText('Names and addresses are not hidden. Check before sending.')).toBeInTheDocument();
-    expect(screen.getByText('Prototype on a free AI tier: use made-up requests only.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Names and addresses are not hidden. Check before sending.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Prototype on a free AI tier: use made-up requests only.')
+    ).toBeInTheDocument();
 
     // Reject empty input
     fireEvent.click(screen.getByRole('button', { name: 'Review request' }));
@@ -86,7 +108,8 @@ describe('App UI flow', () => {
     const textarea = screen.getByLabelText('Client message');
     fireEvent.change(textarea, {
       target: {
-        value: 'Need a website for our bakery. Email me@bakery.in or call 98765-43210. Maybe online ordering. No blog.',
+        value:
+          'Need a website for our bakery. Email me@bakery.in or call 98765-43210. Maybe online ordering. No blog.',
       },
     });
     expect(screen.getAllByText('[EMAIL_1]').length).toBeGreaterThanOrEqual(1);

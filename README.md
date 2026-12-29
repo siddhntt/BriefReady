@@ -23,11 +23,17 @@ Built for freelancers, small studios, and student teams.
 
 ```
 .
-├── README.md                  # Setup, usage, deployment, privacy, and team info
+├── .editorconfig              # Shared UTF-8, LF, and 2-space indentation settings
 ├── .gitignore                 # Excludes .env, node_modules, dist, and build artifacts
-├── package.json               # Root scripts: install:all, dev, test, build, eval
+├── .prettierignore            # Excludes lockfiles, build outputs, and .env files
+├── .prettierrc.json           # Shared Prettier formatting rules
+├── README.md                  # Setup, usage, deployment, privacy, and team info
+├── package.json               # Root scripts: install:all, dev, test, build, eval, format
 ├── render.yaml                # Render Blueprint for deploying the Express API server
-├── docs/                      # Architecture, rules explanation, and test-case matrix
+├── docs/                      # Architecture, project plan, and test-case matrix
+│   ├── ARCHITECTURE.md        # Data flow, deterministic rules, and module guide
+│   ├── PROJECT_PLAN.md        # Round 1 proposal alignment, targets, and open items
+│   └── TEST_CASES.md          # Edge-case and expected behavior matrix
 ├── client/                    # React + Vite frontend (JavaScript, plain CSS, Vercel config)
 │   ├── src/api/               # HTTP client for /api/review and /api/recompute
 │   ├── src/components/        # Focused UI panels, rows, tabs, copy bar, and notices
@@ -81,15 +87,15 @@ Open `http://localhost:5173` in your browser and click **Try the bakery example*
 
 ## Environment Variables
 
-| File | Variable | Default | Purpose |
-| --- | --- | --- | --- |
-| `server/.env` | `PORT` | `5000` | Port the Express server listens on (`10000` on Render). |
-| `server/.env` | `GEMINI_API_KEY` | *(empty)* | Google Gemini API key. Blank runs partial rule-based mode. |
-| `server/.env` | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID passed to `@google/genai`. |
-| `server/.env` | `ALLOWED_ORIGIN` | `http://localhost:5173` | Allowed browser origin(s) for CORS (comma-separated). |
-| `server/.env` | `MAX_INPUT_CHARS` | `4000` | Maximum client message length accepted by the server. |
-| `server/.env` | `RATE_LIMIT_PER_MINUTE` | `10` | Requests per IP per minute on review/recompute routes. |
-| `client/.env` | `VITE_API_URL` | `http://localhost:5000` | Base URL of the BriefReady API server. |
+| File          | Variable                | Default                 | Purpose                                                    |
+| ------------- | ----------------------- | ----------------------- | ---------------------------------------------------------- |
+| `server/.env` | `PORT`                  | `5000`                  | Port the Express server listens on (`10000` on Render).    |
+| `server/.env` | `GEMINI_API_KEY`        | _(empty)_               | Google Gemini API key. Blank runs partial rule-based mode. |
+| `server/.env` | `GEMINI_MODEL`          | `gemini-3.5-flash-lite` | Gemini model ID passed to `@google/genai`.                 |
+| `server/.env` | `ALLOWED_ORIGIN`        | `http://localhost:5173` | Allowed browser origin(s) for CORS (comma-separated).      |
+| `server/.env` | `MAX_INPUT_CHARS`       | `4000`                  | Maximum client message length accepted by the server.      |
+| `server/.env` | `RATE_LIMIT_PER_MINUTE` | `10`                    | Requests per IP per minute on review/recompute routes.     |
+| `client/.env` | `VITE_API_URL`          | `http://localhost:5000` | Base URL of the BriefReady API server.                     |
 
 ## Tests and Evaluation
 
@@ -106,6 +112,7 @@ npm run eval
 ```
 
 `npm run eval` reports:
+
 - Confirmed quotes found verbatim in the message (target: 100%)
 - Refused or unsure items mistakenly marked Confirmed (target: 0)
 - Stated requirements found (target: at least 85%)
@@ -139,7 +146,7 @@ npm run eval
 4. **Update `ALLOWED_ORIGIN` on Render**
    - Back in Render, set `ALLOWED_ORIGIN` to your exact Vercel URL (`https://briefready.vercel.app`, no trailing slash).
    - Save and let Render redeploy so CORS permits requests from your live frontend.
-   - Note: Render's free tier sleeps after inactivity; BriefReady keeps pasted text safe and shows *"Waking the server, this can take up to a minute"* with a Retry button.
+   - Note: Render's free tier sleeps after inactivity; BriefReady keeps pasted text safe and shows _"Waking the server, this can take up to a minute"_ with a Retry button.
 
 ## Privacy Notes
 
@@ -166,6 +173,7 @@ npm run eval
 ## Team
 
 **ClariTech**
+
 - **Srishti Tripathi** — Team leader and frontend
 - **Siddhant Singh** — Backend
 - **Aditya Goyal** — AI

@@ -296,10 +296,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Header
-        showNewRequest={Boolean(review)}
-        onNewRequest={() => setConfirmNewOpen(true)}
-      />
+      <Header showNewRequest={Boolean(review)} onNewRequest={() => setConfirmNewOpen(true)} />
 
       <main className="main-container">
         {!review ? (
@@ -347,9 +344,7 @@ export default function App() {
             )}
 
             <div className="action-row">
-              <span className="point-reason">
-                Nothing is stored on the server.
-              </span>
+              <span className="point-reason">Nothing is stored on the server.</span>
               <button
                 type="button"
                 className="btn btn-primary"
@@ -363,7 +358,11 @@ export default function App() {
         ) : (
           <section className="review-workspace" aria-label="Brief review workspace">
             {confirmNewOpen && (
-              <div className="confirm-bar" role="alertdialog" aria-label="Confirm starting new request">
+              <div
+                className="confirm-bar"
+                role="alertdialog"
+                aria-label="Confirm starting new request"
+              >
                 <span>Starting a new request will clear your current brief and edits.</span>
                 <div className="copy-actions">
                   <button

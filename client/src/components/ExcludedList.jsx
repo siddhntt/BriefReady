@@ -10,7 +10,8 @@ export default function ExcludedList({ excluded, activeQuotes, onSelectQuote, on
       </div>
       <div className="point-list">
         {excluded.map((item) => {
-          const isActive = item.quote && Array.isArray(activeQuotes) && activeQuotes.includes(item.quote);
+          const isActive =
+            item.quote && Array.isArray(activeQuotes) && activeQuotes.includes(item.quote);
           return (
             <div key={item.id} className="point-row">
               <div className="point-main">
