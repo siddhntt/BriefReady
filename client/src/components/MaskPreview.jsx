@@ -20,9 +20,7 @@ export default function MaskPreview({ maskedText, items }) {
     <section className="mask-preview" aria-label="Privacy and masking preview">
       {hasContent && hasMaskedItems && (
         <>
-          <div className="mask-preview-title">
-            Masked before sending ({items.length} hidden)
-          </div>
+          <div className="mask-preview-title">Masked before sending ({items.length} hidden)</div>
           <ul className="mask-list" aria-label="Masked items">
             {items.map((item) => (
               <li key={item.placeholder}>

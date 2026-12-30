@@ -9,20 +9,20 @@
 
 ## 1. Round 1 Proposal Alignment
 
-| Proposal Requirement                                                       | Status      | Implementation Location                                                                        |
-| -------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| Single message input (up to 4,000 chars) + bakery sample                   | Implemented | `client/src/components/RequestInput.jsx`                                                       |
-| Client-side masking of emails & phones + privacy warnings                  | Implemented | `client/src/lib/mask.js`, `client/src/components/MaskPreview.jsx`                              |
-| Express API (`POST /api/review`, `POST /api/recompute`, `GET /api/health`) | Implemented | `server/src/routes/review.js`, `server/src/middleware/`                                        |
-| Gemini structured JSON extraction (`responseJsonSchema`)                   | Implemented | `server/src/ai/geminiClient.js`, `prompt.js`, `schema.js`                                      |
-| Groq backup model                                                          | Implemented | `server/src/ai/groqClient.js`, `aiClient.js` (falls back to `fallbackExtract.js` if both fail) |
-| Deterministic quote, refusal, negation, hedge, and vagueness checks        | Implemented | `server/src/core/quoteCheck.js`, `clauses.js`, `refusal.js`, `uncertainty.js`, `classify.js`   |
-| Hinglish & `"maybe"` / `"nahi chahiye"` handling                           | Implemented | `server/src/data/wordLists.js`, `server/src/core/refusal.js`                                   |
-| 7 fixed website missing fields + conditional `contact_method`              | Implemented | `server/src/data/fields.js`, `server/src/core/missingFields.js`                                |
-| Blocker map & priority-ordered questions (`deadline` → `scope` → `design`) | Implemented | `server/src/core/blockers.js`, `server/src/core/questions.js`                                  |
-| `"Done when"` templates from Confirmed deliverables only                   | Implemented | `server/src/core/doneWhen.js`, `server/src/data/templates.js`                                  |
-| Side-by-side editable review, quote highlighting & plain-text copy         | Implemented | `client/src/App.jsx`, `OriginalMessage.jsx`, `BriefPanel.jsx`, `CopyBar.jsx`                   |
-| 30-sample evaluation fixture & script                                      | Implemented | `server/tests/fixtures/sampleRequests.json`, `server/scripts/eval.js`                          |
+| Proposal Requirement                                                       | Status      | Implementation Location                                                                                  |
+| -------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| Single message input (up to 4,000 chars) + bakery sample                   | Implemented | `client/src/components/RequestInput.jsx`                                                                 |
+| Client-side masking of emails & phones + privacy warnings                  | Implemented | `client/src/lib/mask.js`, `client/src/components/MaskPreview.jsx`                                        |
+| Express API (`POST /api/review`, `POST /api/recompute`, `GET /api/health`) | Implemented | `server/src/routes/review.js`, `server/src/middleware/`                                                  |
+| Gemini structured JSON extraction (`responseJsonSchema`)                   | Implemented | `server/src/ai/geminiClient.js`, `prompt.js`, `schema.js`                                                |
+| Groq backup model                                                          | Implemented | `server/src/ai/groqClient.js`, `aiClient.js` (falls back to `fallbackExtract.js` if both fail)           |
+| Deterministic quote, refusal, negation, hedge, and vagueness checks        | Implemented | `server/src/core/quoteCheck.js`, `clauses.js`, `refusal.js`, `uncertainty.js`, `classify.js`             |
+| Hinglish & `"maybe"` / `"nahi chahiye"` handling                           | Implemented | `server/src/data/wordLists.js`, `server/src/core/refusal.js`                                             |
+| 7 fixed website missing fields + conditional `contact_method`              | Implemented | `server/src/data/fields.js`, `server/src/core/missingFields.js`                                          |
+| Blocker map & priority-ordered questions (`deadline` → `scope` → `design`) | Implemented | `server/src/core/blockers.js`, `server/src/core/questions.js`                                            |
+| `"Done when"` templates from Confirmed deliverables only                   | Implemented | `server/src/core/doneWhen.js`, `server/src/data/templates.js`                                            |
+| Side-by-side editable review, quote highlighting & plain-text copy         | Implemented | `client/src/App.jsx`, `StepIndicator.jsx`, `QuestionsBlockersPanel.jsx`, `BriefPanel.jsx`, `CopyBar.jsx` |
+| 30-sample evaluation fixture & script                                      | Implemented | `server/tests/fixtures/sampleRequests.json`, `server/scripts/eval.js`                                    |
 
 ---
 
@@ -30,12 +30,12 @@
 
 Measured via `npm run eval` across the 30 English/Hinglish requests in `server/tests/fixtures/sampleRequests.json`:
 
-| Measure                                              | Target            | Automated Unit/Integration Coverage                                                             |
-| ---------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
-| Confirmed quotes found verbatim in message           | 100% (All)        | **82/82 (100.0%)** in live `npm run eval`; enforced by `quoteCheck.js`                          |
-| Refused, unsure, or `"maybe"` items marked Confirmed | 0 (None)          | **0/48** in live `npm run eval`; enforced by `refusal.js` + `uncertainty.js` + `schema.js`      |
-| Stated requirements found                            | At least 85%      | **115/118 (97.5%)** in live `npm run eval` (3 misses were during 4 free-tier partial fallbacks) |
-| User trials                                          | At least 5 people | Scheduled for Round 3 (4–7 Jan)                                                                 |
+| Measure                                              | Target            | Automated Unit/Integration Coverage                                                        |
+| ---------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| Confirmed quotes found verbatim in message           | 100% (All)        | **92/92 (100.0%)** in live `npm run eval`; enforced by `quoteCheck.js`                     |
+| Refused, unsure, or `"maybe"` items marked Confirmed | 0 (None)          | **0/48** in live `npm run eval`; enforced by `refusal.js` + `uncertainty.js` + `schema.js` |
+| Stated requirements found                            | At least 85%      | **116/118 (98.3%)** in live `npm run eval` (0 partial fallbacks with Groq backup active)   |
+| User trials                                          | At least 5 people | Scheduled for Round 3 (4–7 Jan)                                                            |
 
 ---
 
@@ -47,7 +47,7 @@ Measured via `npm run eval` across the 30 English/Hinglish requests in `server/t
 ├── .prettierrc.json               # Code formatting rules across client, server, and docs
 ├── .prettierignore                # Excludes lockfiles, build outputs, and .env files
 ├── .gitignore                     # Protects .env files, node_modules, and dist artifacts
-├── package.json                   # Root workspace scripts (install:all, dev, test, build, eval)
+├── package.json                   # Root workspace scripts (install:all, dev, test, build, eval, format)
 ├── render.yaml                    # Render Blueprint for server/
 ├── README.md                      # Setup, env vars, deployment, privacy, and team info
 ├── docs/
@@ -64,9 +64,10 @@ Measured via `npm run eval` across the 30 English/Hinglish requests in `server/t
 
 ## 4. Completed Fixes & Remaining Open Items
 
-- **Done:** Live Gemini evaluation passed all automated Round 1 targets (`100.0%` verbatim confirmed quotes, `0/48` forbidden confirmations, `97.5%` requirement recall across 30 samples using `gemini-3.5-flash-lite`).
-- **Done:** Custom Blocker Map links are now preserved across Brief edits, and manual/restored points infer specific fields (`text_writer`, `photos`, `pages`, `business`, `design_style`, `contact_method`) in `client/src/App.jsx`.
-- **Done:** Groq backup client implemented (`server/src/ai/groqClient.js` + `aiClient.js`) and tested when Gemini fails or hits rate limits.
+- **Done:** Live evaluation (`gemini-3.5-flash-lite` + `openai/gpt-oss-120b` backup) passed all automated Round 1 targets (`100.0%` verbatim confirmed quotes, `0/48` forbidden confirmations, `98.3%` requirement recall, `0` partial fallbacks across 30 samples).
+- **Done:** Custom Blocker Map links are preserved across Brief edits, and manual/restored points infer specific fields (`text_writer`, `photos`, `pages`, `business`, `design_style`, `contact_method`) via `client/src/hooks/useBriefReview.js` and `client/src/lib/pointHelpers.js`.
+- **Done:** Groq backup client implemented (`server/src/ai/groqClient.js` + `aiClient.js` + `aiHelpers.js`) and tested when Gemini fails or hits rate limits.
+- **Done:** Upgraded frontend to a guided 4-step workflow with light/dark theme (`StepIndicator.jsx`, `QuestionsBlockersPanel.jsx`, `useTheme.js`) and hardened cross-clause/negation checks (`classify.js`, `refusal.js`).
 - **Remaining:**
   1. **Deployment & screenshots:** Commit repository to GitHub, deploy `server/` on Render and `client/` on Vercel, update `ALLOWED_ORIGIN`, and add screenshots under `docs/screenshots/`.
   2. **Round 3 user trials:** Test with at least 5 users and record results and known limits.

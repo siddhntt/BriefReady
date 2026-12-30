@@ -13,7 +13,9 @@ export default function StepIndicator({ currentStep, maxStepVisited, hasReview, 
         {WORKFLOW_STEPS.map((step) => {
           const isCurrent = step.id === currentStep;
           const isCompleted =
-            step.id < currentStep || (hasReview && step.id === 1) || (hasReview && step.id < maxStepVisited);
+            step.id < currentStep ||
+            (hasReview && step.id === 1) ||
+            (hasReview && step.id < maxStepVisited);
           const isClickable = hasReview && !isCurrent;
 
           return (

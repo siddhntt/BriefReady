@@ -133,11 +133,7 @@ export default function BriefPanel({
 
       <div className="add-point-toggle-area">
         {!showAddForm ? (
-          <button
-            type="button"
-            className="btn btn-small"
-            onClick={() => setShowAddForm(true)}
-          >
+          <button type="button" className="btn btn-small" onClick={() => setShowAddForm(true)}>
             + Add a point
           </button>
         ) : (
@@ -194,7 +190,11 @@ export default function BriefPanel({
                 <option value="Confirmed">Confirmed</option>
                 <option value="Missing">Missing</option>
               </select>
-              <button type="submit" className="btn btn-primary btn-small" disabled={!newText.trim()}>
+              <button
+                type="submit"
+                className="btn btn-primary btn-small"
+                disabled={!newText.trim()}
+              >
                 Add
               </button>
             </div>
