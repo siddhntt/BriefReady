@@ -111,92 +111,20 @@ export default function BriefPanel({
         <summary className="collapsible-summary">
           <span className="collapsible-title">Done when</span>
           <span className="section-count">{doneWhen.length}</span>
+          <span className="collapsible-hint">When is each item finished?</span>
+        </summary>
+        <div className="collapsible-body">
+          {doneWhen.length === 0 ? (
+            <p className="empty-state">To be confirmed once deliverables are confirmed.</p>
+          ) : (
+            <ul className="done-when-list">
+              {doneWhen.map((line, idx) => (
+                <li key={idx}>{line}</li>
+              ))}
+            </ul>
+          )}
         </div>
-        <p className="section-hint">
-          Finish conditions built only from Confirmed items. Unknown details stay &ldquo;To be
-          confirmed&rdquo;.
-        </p>
-        {doneWhen.length === 0 ? (
-          <p className="empty-state">To be confirmed once deliverables are confirmed.</p>
-        ) : (
-          <ul className="done-when-list">
-            {doneWhen.map((line, idx) => (
-              <li key={idx}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="add-point-toggle-area">
-        {!showAddForm ? (
-          <button
-            type="button"
-            className="btn btn-small"
-            onClick={() => setShowAddForm(true)}
-          >
-            + Add a point
-          </button>
-        ) : (
-          <form className="add-point-form" onSubmit={handleAdd} aria-label="Add a point manually">
-            <div className="section-heading-row">
-              <span className="input-label">Add a point</span>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => {
-                  setShowAddForm(false);
-                  setNewText('');
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-            <div className="add-point-fields">
-              <label htmlFor="new-point-text" className="sr-only">
-                New point text
-              </label>
-              <input
-                id="new-point-text"
-                type="text"
-                value={newText}
-                onChange={(e) => setNewText(e.target.value)}
-                placeholder="e.g. Client wants PDF menu download"
-                maxLength={300}
-                autoFocus
-              />
-              <label htmlFor="new-point-type" className="sr-only">
-                Point type
-              </label>
-              <select
-                id="new-point-type"
-                value={newType}
-                onChange={(e) => setNewType(e.target.value)}
-              >
-                <option value="deliverable">Deliverable</option>
-                <option value="feature">Feature</option>
-                <option value="constraint">Constraint</option>
-                <option value="date">Date</option>
-                <option value="responsibility">Responsibility</option>
-              </select>
-              <label htmlFor="new-point-label" className="sr-only">
-                Point label
-              </label>
-              <select
-                id="new-point-label"
-                value={newLabel}
-                onChange={(e) => setNewLabel(e.target.value)}
-              >
-                <option value="Unclear">Unclear</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Missing">Missing</option>
-              </select>
-              <button type="submit" className="btn btn-primary btn-small" disabled={!newText.trim()}>
-                Add
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+      </details>
     </div>
   );
 }

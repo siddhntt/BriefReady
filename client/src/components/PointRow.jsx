@@ -30,7 +30,11 @@ export default function PointRow({
   const [draftText, setDraftText] = useState(point.text);
   const [draftLabel, setDraftLabel] = useState(point.label);
 
-  const meta = STATUS_META[point.label] || { cls: 'status-excluded', marker: '×', text: point.label };
+  const meta = STATUS_META[point.label] || {
+    cls: 'status-excluded',
+    marker: '×',
+    text: point.label,
+  };
   const quoteList =
     Array.isArray(point.quotes) && point.quotes.length > 0
       ? point.quotes
@@ -102,7 +106,11 @@ export default function PointRow({
               <button type="button" className="btn btn-small" onClick={() => setEditing(false)}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-small btn-primary" disabled={!draftText.trim()}>
+              <button
+                type="submit"
+                className="btn btn-small btn-primary"
+                disabled={!draftText.trim()}
+              >
                 Save
               </button>
             </div>

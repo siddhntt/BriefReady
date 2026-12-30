@@ -346,9 +346,10 @@ describe('7.3 Refusal rules', () => {
       excluded: [],
       links: null,
     });
-    expect(
-      confirmedResult.work.find((w) => w.id === 'page_custom_user_page_1')
-    ).toMatchObject({ title: 'food photos page', canStart: true });
+    expect(confirmedResult.work.find((w) => w.id === 'page_custom_user_page_1')).toMatchObject({
+      title: 'food photos page',
+      canStart: true,
+    });
     expect(confirmedResult.work.find((w) => w.id === 'layout_nav').canStart).toBe(true);
     expect(confirmedResult.questions).toHaveLength(0);
 
@@ -390,9 +391,9 @@ describe('7.3 Refusal rules', () => {
       excluded: [],
       links: null,
     });
-    expect(res.work.some((w) => w.id === 'feature_user_feat_1' && w.title === 'PDF menu download')).toBe(
-      true
-    );
+    expect(
+      res.work.some((w) => w.id === 'feature_user_feat_1' && w.title === 'PDF menu download')
+    ).toBe(true);
     expect(res.work.some((w) => w.id === 'page_menu')).toBe(false);
     expect(res.questions[0].blocks).toContain('feature_user_feat_1');
   });

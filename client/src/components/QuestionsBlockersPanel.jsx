@@ -51,7 +51,9 @@ export default function QuestionsBlockersPanel({
     setEditingWorkId(taskId);
     setDraftQuestionIds(currentlyLinked);
     // Freeze question snapshot + labels while checkboxes are open so nothing re-orders mid-edit.
-    setFrozenQuestions(questionList.map((q, idx) => ({ id: q.id, text: q.text, code: `Q${idx + 1}` })));
+    setFrozenQuestions(
+      questionList.map((q, idx) => ({ id: q.id, text: q.text, code: `Q${idx + 1}` }))
+    );
     setAddMode(null);
   }
 
@@ -189,7 +191,11 @@ export default function QuestionsBlockersPanel({
               </p>
             )}
 
-            <div className="task-blocker-table" role="table" aria-label="Tasks and waiting questions">
+            <div
+              className="task-blocker-table"
+              role="table"
+              aria-label="Tasks and waiting questions"
+            >
               <div className="task-blocker-header" role="row">
                 <span role="columnheader">Task</span>
                 <span role="columnheader">Waiting on</span>
@@ -285,9 +291,7 @@ export default function QuestionsBlockersPanel({
                           })}
                         </ul>
                         <div className="task-editor-footer">
-                          <span className="point-reason">
-                            Order updates after you click Save.
-                          </span>
+                          <span className="point-reason">Order updates after you click Save.</span>
                           <div className="copy-actions">
                             <button type="button" className="btn btn-small" onClick={closeEditor}>
                               Cancel

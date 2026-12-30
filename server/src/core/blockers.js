@@ -166,7 +166,10 @@ export function buildDefaultLinks(questionDrafts, workItems, points) {
       const pageMatches = point ? extractPageKeysFromPoint(point) : [];
       if (customWorkId && workItems.some((w) => w.id === customWorkId)) {
         addLink(q.id, customWorkId);
-      } else if (pageMatches.length === 1 && workItems.some((w) => w.id === `page_${pageMatches[0]}`)) {
+      } else if (
+        pageMatches.length === 1 &&
+        workItems.some((w) => w.id === `page_${pageMatches[0]}`)
+      ) {
         addLink(q.id, `page_${pageMatches[0]}`);
       } else {
         addLink(q.id, 'layout_nav');

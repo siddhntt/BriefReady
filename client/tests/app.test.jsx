@@ -462,7 +462,9 @@ describe('App UI flow', () => {
 
     // Cancel discards draft changes without calling /api/recompute
     fireEvent.click(
-      screen.getByRole('button', { name: 'Change waiting questions for Page layout and navigation' })
+      screen.getByRole('button', {
+        name: 'Change waiting questions for Page layout and navigation',
+      })
     );
     fireEvent.click(screen.getByRole('checkbox', { name: /Second question\?/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -470,7 +472,9 @@ describe('App UI flow', () => {
 
     // Selecting two checkboxes makes zero intermediate API calls and commits both atomically on Save
     fireEvent.click(
-      screen.getByRole('button', { name: 'Change waiting questions for Page layout and navigation' })
+      screen.getByRole('button', {
+        name: 'Change waiting questions for Page layout and navigation',
+      })
     );
     fireEvent.click(screen.getByRole('checkbox', { name: /First question\?/i }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Second question\?/i }));
