@@ -7,7 +7,7 @@
 3. **Server validation & safety net (`server/`)**: Express applies CORS (`ALLOWED_ORIGIN`), JSON size limits, per-IP rate limiting (with `trust proxy` enabled for Render), input validation, and re-runs `maskSensitive()` as a safety net.
 4. **Structured extraction (`server/src/ai/`)**: When `GEMINI_API_KEY` is configured, `geminiClient.js` calls `@google/genai` (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) with `responseMimeType: "application/json"`, `responseJsonSchema`, and a 20-second timeout. It retries once only on malformed JSON. If Gemini fails, times out, hits rate limits, or has no key, `aiClient.js` falls back to `groqClient.js` when `GROQ_API_KEY` is configured (`GROQ_MODEL`, default `openai/gpt-oss-120b`, `json_object` mode with one JSON retry). The prompt explicitly marks the client message as untrusted data and forbids returning labels. `schema.js` validates the JSON and strips any unexpected properties (such as `label`).
 5. **Deterministic rules (`server/src/core/`)**: If both Gemini and Groq are unavailable, fail, time out, hit rate limits, or fail JSON validation twice, `fallbackExtract.js` extracts keyword-based candidates (`source: "keyword"`, `mode: "partial"`). Every candidate (AI or fallback) passes through the exact same pure rules pipeline.
-6. **Step-by-step review & local editing (`client/`)**: Guides the user through 4 clickable steps: **1. Paste message** → **2. Check brief** (side-by-side with the original message) → **3. Questions & blockers** (side-by-side with the original message) → **4. Checklist & copy**. Each step and section shows a short plain-English explanation of what it is for, and a light/dark mode toggle lives in the header. User edits call `POST /api/recompute` without calling Gemini and without overwriting user edits.
+6. **Step-by-step review & local editing (`client/`)**: Guides the user through 4 clickable steps: **1. Paste message** → **2. Check brief** (side-by-side with the original message) → **3. Blocker map** (side-by-side with the original message) → **4. Checklist & copy**. Each step shows a concise plain-English explanation of what it is for, and a light/dark mode toggle lives in the header. User edits call `POST /api/recompute` without calling Gemini and without overwriting user edits.
 7. **Export (`client/src/lib/exportText.js`)**: Copy buttons restore `[EMAIL_N]` and `[PHONE_N]` placeholders back to the real values strictly inside the browser and preserve `"To be confirmed"` phrasing.
 
 ## Core Rules in Plain English
@@ -71,7 +71,7 @@
 ### `client/src/`
 
 - `main.jsx`: Mounts React app and CSS stylesheets.
-- `App.jsx`: Guides users through the 4-step workflow (`Paste → Check brief → Questions & blockers → Checklist & copy`).
+- `App.jsx`: Guides users through the 4-step workflow (`Paste → Check brief → Blocker map → Checklist & copy`).
 - `hooks/useTheme.js`: Light/dark mode toggle synced with `data-theme` (saves only theme choice).
 - `hooks/useBriefReview.js`: Masking, review API calls, stale-response guards, edits, and recompute.
 - `api/reviewApi.js`: `fetch` wrapper for `/api/review` and `/api/recompute` with timeout handling.
@@ -84,10 +84,11 @@
 - `components/RequestInput.jsx`: Textarea with live 4000-character counter and bakery example link.
 - `components/MaskPreview.jsx`: Compact masking preview and required privacy notices before sending.
 - `components/OriginalMessage.jsx`: Sticky/collapsible unmasked message with quote highlighting.
-- `components/BriefPanel.jsx`: Confirmed, Unclear, Missing, Excluded, Done-when, and collapsible Add-point form.
+- `components/AddItemForm.jsx`: Shared 2-field form for adding a task or question in Step 3.
+- `components/BriefPanel.jsx`: Minimal Confirmed, Unclear, Missing view with collapsed Excluded and Done-when sections.
 - `components/PointRow.jsx`: Compact row with status marker, clickable quote, edit/relabel/delete.
 - `components/ExcludedList.jsx`: Excluded items with "Restore as Unclear".
-- `components/QuestionsBlockersPanel.jsx`: Ordered questions, Can start now chips, and toggleable blocker-link editor.
+- `components/QuestionsBlockersPanel.jsx`: Side-by-side blocker map with Q-numbered ordered questions (left) and compact task table with `Q1/Q2` jump chips and checkbox editing (right).
 - `components/Checklist.jsx`: Tickable checklist split into ready and waiting groups with progress count.
 - `components/CopyBar.jsx`: Combined summary counts and Copy Brief/Questions/Everything bar with fallback textarea.
 - `components/Notice.jsx`: Warning, error, and info banners.

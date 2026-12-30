@@ -1,5 +1,4 @@
-// Editable brief view grouping Confirmed, Unclear, Missing, Excluded, and Done-when lines.
-import { useState } from 'react';
+// Minimal editable brief view: Confirmed, Unclear, Missing open; Excluded and Done when collapsed.
 import PointRow from './PointRow.jsx';
 import ExcludedList from './ExcludedList.jsx';
 
@@ -11,6 +10,7 @@ function BriefSection({
   emptyText,
   activeQuotes,
   onSelectQuote,
+  onUpdatePoint,
   onUpdateText,
   onChangeLabel,
   onDelete,
@@ -18,10 +18,12 @@ function BriefSection({
   return (
     <section className="section-block" aria-label={ariaLabel}>
       <div className="section-heading-row">
-        <h3 className="section-heading">{title}</h3>
+        <div className="section-title-group">
+          <h3 className="section-heading">{title}</h3>
+          {hint && <span className="section-inline-hint">{hint}</span>}
+        </div>
         <span className="section-count">{items.length}</span>
       </div>
-      {hint && <p className="section-hint">{hint}</p>}
       {items.length === 0 ? (
         <p className="empty-state">{emptyText}</p>
       ) : (
@@ -32,6 +34,7 @@ function BriefSection({
               point={p}
               activeQuotes={activeQuotes}
               onSelectQuote={onSelectQuote}
+              onUpdatePoint={onUpdatePoint}
               onUpdateText={onUpdateText}
               onChangeLabel={onChangeLabel}
               onDelete={onDelete}
@@ -49,58 +52,51 @@ export default function BriefPanel({
   doneWhen,
   activeQuotes,
   onSelectQuote,
+  onUpdatePoint,
   onUpdateText,
   onChangeLabel,
   onDelete,
-  onAddPoint,
   onRestoreExcluded,
 }) {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newText, setNewText] = useState('');
-  const [newType, setNewType] = useState('feature');
-  const [newLabel, setNewLabel] = useState('Unclear');
-
   const confirmed = points.filter((p) => p.label === 'Confirmed');
   const unclear = points.filter((p) => p.label === 'Unclear');
   const missing = points.filter((p) => p.label === 'Missing');
 
-  const rowHandlers = { activeQuotes, onSelectQuote, onUpdateText, onChangeLabel, onDelete };
-
-  function handleAdd(e) {
-    e.preventDefault();
-    const cleaned = newText.trim();
-    if (!cleaned) return;
-    onAddPoint({ text: cleaned, type: newType, label: newLabel });
-    setNewText('');
-    setShowAddForm(false);
-  }
+  const rowHandlers = {
+    activeQuotes,
+    onSelectQuote,
+    onUpdatePoint,
+    onUpdateText,
+    onChangeLabel,
+    onDelete,
+  };
 
   return (
     <div className="tab-panel">
       <BriefSection
         title="Confirmed"
-        hint="Clearly stated in the message and verified against exact quotes."
+        hint="Verified by exact quote"
         ariaLabel="Confirmed points"
         items={confirmed}
-        emptyText="No items are confirmed yet. To be confirmed items remain in Unclear or Missing."
+        emptyText="No items confirmed yet."
         {...rowHandlers}
       />
 
       <BriefSection
         title="Unclear"
-        hint="Hedged (maybe, later), vague (modern, ASAP), conditional, or flagged for review."
+        hint="Needs client reply"
         ariaLabel="Unclear points"
         items={unclear}
-        emptyText="No unclear points right now."
+        emptyText="No unclear points."
         {...rowHandlers}
       />
 
       <BriefSection
         title="Missing"
-        hint="Standard website details not mentioned yet. Remove any field that does not apply."
+        hint="Not mentioned yet"
         ariaLabel="Missing fields"
         items={missing}
-        emptyText="All required Round 2 fields are covered or dismissed."
+        emptyText="All required Round 2 fields are covered."
         {...rowHandlers}
       />
 
@@ -111,9 +107,9 @@ export default function BriefPanel({
         onRestore={onRestoreExcluded}
       />
 
-      <section className="section-block" aria-label="Done when criteria">
-        <div className="section-heading-row">
-          <h3 className="section-heading">Done when</h3>
+      <details className="collapsible-section" aria-label="Done when criteria">
+        <summary className="collapsible-summary">
+          <span className="collapsible-title">Done when</span>
           <span className="section-count">{doneWhen.length}</span>
         </div>
         <p className="section-hint">
@@ -133,7 +129,11 @@ export default function BriefPanel({
 
       <div className="add-point-toggle-area">
         {!showAddForm ? (
-          <button type="button" className="btn btn-small" onClick={() => setShowAddForm(true)}>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => setShowAddForm(true)}
+          >
             + Add a point
           </button>
         ) : (
@@ -190,11 +190,7 @@ export default function BriefPanel({
                 <option value="Confirmed">Confirmed</option>
                 <option value="Missing">Missing</option>
               </select>
-              <button
-                type="submit"
-                className="btn btn-primary btn-small"
-                disabled={!newText.trim()}
-              >
+              <button type="submit" className="btn btn-primary btn-small" disabled={!newText.trim()}>
                 Add
               </button>
             </div>

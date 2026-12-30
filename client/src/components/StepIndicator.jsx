@@ -2,7 +2,7 @@
 export const WORKFLOW_STEPS = [
   { id: 1, label: 'Paste message', shortHint: 'Hide email & phone' },
   { id: 2, label: 'Check brief', shortHint: 'Verify & fix labels' },
-  { id: 3, label: 'Questions & blockers', shortHint: 'Prioritize what to ask' },
+  { id: 3, label: 'Blocker map', shortHint: 'What waits on each reply' },
   { id: 4, label: 'Checklist & copy', shortHint: 'Track & send' },
 ];
 

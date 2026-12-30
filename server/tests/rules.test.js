@@ -274,6 +274,128 @@ describe('7.3 Refusal rules', () => {
     const recomputed = recomputeBrief({ points, excluded, links: null });
     expect(recomputed.questions[0].text).toMatch(/conflicting notes/i);
   });
+
+  it('includes confirmed manual feature tasks in work and keeps manual questions clean', () => {
+    const recomputed = recomputeBrief({
+      points: [
+        {
+          id: 'user_task_1',
+          type: 'feature',
+          field: 'feature',
+          text: 'WhatsApp button',
+          quote: '',
+          label: 'Confirmed',
+          source: 'user',
+        },
+        {
+          id: 'user_q_1',
+          type: 'constraint',
+          field: 'constraint',
+          text: 'What is the target budget?',
+          quote: '',
+          label: 'Missing',
+          source: 'user',
+        },
+        {
+          id: 'user_q_2',
+          type: 'constraint',
+          field: 'constraint',
+          text: 'Domain hosting details',
+          quote: '',
+          label: 'Unclear',
+          source: 'user',
+        },
+        {
+          id: 'user_q_3',
+          type: 'date',
+          field: 'deadline',
+          text: 'When do we launch?',
+          quote: '',
+          label: 'Missing',
+          source: 'user',
+        },
+      ],
+      excluded: [],
+      links: null,
+    });
+
+    const manualTask = recomputed.work.find((w) => w.id === 'feature_user_task_1');
+    expect(manualTask).toMatchObject({ title: 'WhatsApp button', canStart: true });
+    expect(recomputed.work.some((w) => w.title.includes('budget'))).toBe(false);
+    expect(recomputed.work.some((w) => w.title.includes('Domain hosting'))).toBe(false);
+
+    const qTexts = recomputed.questions.map((q) => q.text);
+    expect(qTexts).toContain('What is the target budget?');
+    expect(qTexts).toContain('Can you clarify "Domain hosting details"?');
+    expect(qTexts).toContain('When do we launch?');
+  });
+
+  it('adds custom page tasks like "food photos page" to work whether Confirmed or Unclear', () => {
+    const confirmedResult = recomputeBrief({
+      points: [
+        {
+          id: 'user_page_1',
+          type: 'deliverable',
+          field: 'pages',
+          text: 'food photos page',
+          quote: '',
+          label: 'Confirmed',
+          source: 'user',
+        },
+      ],
+      excluded: [],
+      links: null,
+    });
+    expect(
+      confirmedResult.work.find((w) => w.id === 'page_custom_user_page_1')
+    ).toMatchObject({ title: 'food photos page', canStart: true });
+    expect(confirmedResult.work.find((w) => w.id === 'layout_nav').canStart).toBe(true);
+    expect(confirmedResult.questions).toHaveLength(0);
+
+    const unclearResult = recomputeBrief({
+      points: [
+        {
+          id: 'user_page_2',
+          type: 'deliverable',
+          field: 'pages',
+          text: 'food photos page',
+          quote: '',
+          label: 'Unclear',
+          source: 'user',
+        },
+      ],
+      excluded: [],
+      links: null,
+    });
+    expect(unclearResult.work.find((w) => w.id === 'page_custom_user_page_2')).toMatchObject({
+      title: 'food photos page',
+      canStart: false,
+    });
+    expect(unclearResult.questions[0].blocks).toContain('page_custom_user_page_2');
+  });
+
+  it('keeps manual feature tasks like "PDF menu download" under their own title', () => {
+    const res = recomputeBrief({
+      points: [
+        {
+          id: 'user_feat_1',
+          type: 'feature',
+          field: 'feature',
+          text: 'PDF menu download',
+          quote: '',
+          label: 'Unclear',
+          source: 'user',
+        },
+      ],
+      excluded: [],
+      links: null,
+    });
+    expect(res.work.some((w) => w.id === 'feature_user_feat_1' && w.title === 'PDF menu download')).toBe(
+      true
+    );
+    expect(res.work.some((w) => w.id === 'page_menu')).toBe(false);
+    expect(res.questions[0].blocks).toContain('feature_user_feat_1');
+  });
 });
 
 describe('7.4–7.8 Uncertainty, AI doubt, contradictions, duplicates, dates', () => {
@@ -481,5 +603,7 @@ describe('Server masking safety net', () => {
     // Repeating the same number reuses the same placeholder
     const repeated = maskSensitive('Call 98765-43210 or 98765 43210.');
     expect(repeated.maskedText).toBe('Call [PHONE_1] or [PHONE_1].');
+    // Spaced Indian STD landlines are also masked
+    expect(maskSensitive('Office 022 2345 6789').maskedText).toBe('Office [PHONE_1]');
   });
 });

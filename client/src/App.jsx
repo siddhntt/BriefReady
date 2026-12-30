@@ -74,6 +74,8 @@ export default function App() {
   const confirmedCount = review ? review.points.filter((p) => p.label === 'Confirmed').length : 0;
   const unclearCount = review ? review.points.filter((p) => p.label === 'Unclear').length : 0;
   const missingCount = review ? review.points.filter((p) => p.label === 'Missing').length : 0;
+  const readyWorkCount = review ? review.work.filter((w) => w.canStart).length : 0;
+  const waitingWorkCount = review ? review.work.length - readyWorkCount : 0;
 
   const summaryCounts = review ? (
     <>
@@ -240,10 +242,10 @@ export default function App() {
                       doneWhen={review.doneWhen}
                       activeQuotes={activeQuotes}
                       onSelectQuote={handleSelectQuote}
+                      onUpdatePoint={brief.updatePoint}
                       onUpdateText={brief.updatePointText}
                       onChangeLabel={brief.changePointLabel}
                       onDelete={brief.deletePoint}
-                      onAddPoint={brief.addPoint}
                       onRestoreExcluded={brief.restoreExcluded}
                     />
                   </div>
@@ -254,7 +256,7 @@ export default function App() {
                     ← Start new request
                   </button>
                   <button type="button" className="btn btn-primary" onClick={() => goToStep(3)}>
-                    Next: Questions &amp; blockers →
+                    Next: Blocker map →
                   </button>
                 </div>
               </div>
@@ -265,39 +267,47 @@ export default function App() {
                 <div className="step-intro-box step-intro-with-counts">
                   <div>
                     <div className="step-kicker">Step 3 of 4</div>
-                    <h1 className="step-title">Questions &amp; blockers</h1>
+                    <h1 className="step-title">
+                      Blocker map{' '}
+                      <span className="step-title-note">
+                        (shows which tasks wait on each question)
+                      </span>
+                    </h1>
                     <p className="step-desc">
-                      See which work can start now and which client questions matter most. Each
-                      question is ranked using the blocker map so you ask the biggest blocker first.
+                      See which tasks can start today and which wait on a client reply, so you ask
+                      the biggest blocker first.
                     </p>
                   </div>
                   <div className="summary-counts" aria-live="polite">
                     <span>
-                      <strong>{review.questions.length}</strong> Questions
+                      <strong>{readyWorkCount}</strong> ready
+                    </span>
+                    <span>
+                      <strong>{waitingWorkCount}</strong> waiting
+                    </span>
+                    <span>
+                      <strong>{review.questions.length}</strong> questions
                     </span>
                     {brief.recomputing && <span className="updating-pill">Updating...</span>}
                   </div>
                 </div>
 
-                <div className="review-grid">
-                  <OriginalMessage
-                    originalText={brief.rawText}
-                    activeQuotes={activeQuotes}
-                    maskMap={brief.masked.map}
-                    onClearHighlight={() => setActiveQuotes([])}
-                    isOpenMobile={mobileOriginalOpen}
-                    onToggleMobile={() => setMobileOriginalOpen((prev) => !prev)}
-                  />
+                <details className="collapsible-section original-peek">
+                  <summary className="collapsible-summary">
+                    <span className="collapsible-title">Show original message</span>
+                    <span className="collapsible-hint">Stays in your browser only</span>
+                  </summary>
+                  <div className="collapsible-body original-peek-body">{brief.rawText}</div>
+                </details>
 
-                  <div className="right-column">
-                    <QuestionsBlockersPanel
-                      questions={review.questions}
-                      work={review.work}
-                      onAddLink={brief.addBlockerLink}
-                      onRemoveLink={brief.removeBlockerLink}
-                    />
-                  </div>
-                </div>
+                <QuestionsBlockersPanel
+                  questions={review.questions}
+                  work={review.work}
+                  onSetWorkLinks={brief.setWorkLinks}
+                  onAddLink={brief.addBlockerLink}
+                  onRemoveLink={brief.removeBlockerLink}
+                  onAddPoint={brief.addPoint}
+                />
 
                 <div className="step-footer-nav">
                   <button type="button" className="btn" onClick={() => goToStep(2)}>
@@ -331,7 +341,7 @@ export default function App() {
 
                 <div className="step-footer-nav">
                   <button type="button" className="btn" onClick={() => goToStep(3)}>
-                    ← Back: Questions &amp; blockers
+                    ← Back: Blocker map
                   </button>
                   <button type="button" className="btn" onClick={() => setConfirmNewOpen(true)}>
                     Start a new request

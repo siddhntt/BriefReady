@@ -170,6 +170,23 @@ export function useBriefReview() {
     runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
+  function updatePoint(pointId, { text, label }) {
+    if (!review) return;
+    const nextPoints = review.points.map((p) =>
+      p.id === pointId
+        ? {
+            ...p,
+            text,
+            label,
+            source: 'user',
+            needsReview: false,
+            reason: label === 'Confirmed' ? '' : p.reason,
+          }
+        : p
+    );
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
+  }
+
   function changePointLabel(pointId, label) {
     if (!review) return;
     const nextPoints = review.points.map((p) =>
@@ -192,12 +209,12 @@ export function useBriefReview() {
     runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
-  function addPoint({ text, type, label }) {
+  function addPoint({ text, type, field, label }) {
     if (!review) return;
     const nextPoint = {
       id: `user_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       type,
-      field: inferPointField(type, text),
+      field: field || inferPointField(type, text),
       text,
       quote: '',
       quotes: [],
@@ -230,12 +247,32 @@ export function useBriefReview() {
     runRecompute([...review.points, restoredPoint], nextExcluded, getPreservedLinks());
   }
 
+  function applyOptimisticLinks(nextLinks) {
+    const blocksByQ = new Map();
+    for (const l of nextLinks) {
+      if (!blocksByQ.has(l.questionId)) blocksByQ.set(l.questionId, []);
+      blocksByQ.get(l.questionId).push(l.workId);
+    }
+    setReview((prev) =>
+      prev
+        ? {
+            ...prev,
+            questions: prev.questions.map((q) => ({
+              ...q,
+              blocks: blocksByQ.get(q.id) || [],
+            })),
+          }
+        : prev
+    );
+  }
+
   function addBlockerLink(questionId, workId) {
     if (!review) return;
     const links = extractLinksFromQuestions(review.questions);
     if (links.some((l) => l.questionId === questionId && l.workId === workId)) return;
     links.push({ questionId, workId });
     setHasCustomLinks(true);
+    applyOptimisticLinks(links);
     runRecompute(review.points, review.excluded, links);
   }
 
@@ -245,7 +282,26 @@ export function useBriefReview() {
       (l) => !(l.questionId === questionId && l.workId === workId)
     );
     setHasCustomLinks(true);
+    applyOptimisticLinks(links);
     runRecompute(review.points, review.excluded, links);
+  }
+
+  function setWorkLinks(workId, questionIds) {
+    if (!review) return;
+    const otherLinks = extractLinksFromQuestions(review.questions).filter(
+      (l) => l.workId !== workId
+    );
+    const seen = new Set();
+    const updatedForWork = [];
+    for (const questionId of questionIds) {
+      if (!questionId || seen.has(questionId)) continue;
+      seen.add(questionId);
+      updatedForWork.push({ questionId, workId });
+    }
+    const nextLinks = [...otherLinks, ...updatedForWork];
+    setHasCustomLinks(true);
+    applyOptimisticLinks(nextLinks);
+    runRecompute(review.points, review.excluded, nextLinks);
   }
 
   function toggleChecklistItem(itemId) {
@@ -278,12 +334,14 @@ export function useBriefReview() {
     useExample,
     submitReview,
     updatePointText,
+    updatePoint,
     changePointLabel,
     deletePoint,
     addPoint,
     restoreExcluded,
     addBlockerLink,
     removeBlockerLink,
+    setWorkLinks,
     toggleChecklistItem,
     resetReview,
   };

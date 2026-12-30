@@ -161,9 +161,10 @@ describe('App UI flow', () => {
     await waitFor(() => screen.getByText('Step 2 of 4'));
 
     // Walk step by step to Step 4 (Checklist & copy)
-    fireEvent.click(screen.getByRole('button', { name: /next: questions & blockers/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next: blocker map/i }));
     expect(await screen.findByText('Step 3 of 4')).toBeInTheDocument();
-    expect(screen.getByText(/blocker map links each question/i)).toBeInTheDocument();
+    expect(screen.getByText('Ready now')).toBeInTheDocument();
+    expect(screen.getByText('How is this ordered?')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /next: checklist & copy/i }));
     expect(await screen.findByText('Step 4 of 4')).toBeInTheDocument();
@@ -210,25 +211,26 @@ describe('App UI flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /review request/i }));
     await waitFor(() => screen.getByText('Step 2 of 4'));
 
-    // Move to Step 3 and expand inline blocker link controls
-    fireEvent.click(screen.getByRole('button', { name: /next: questions & blockers/i }));
+    // Move to Step 3, click Change on Page layout and navigation, and tick the question checkbox
+    fireEvent.click(screen.getByRole('button', { name: /next: blocker map/i }));
     await waitFor(() => screen.getByText('Step 3 of 4'));
-    fireEvent.click(screen.getByRole('button', { name: 'Edit blocker links' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Change waiting questions for Page layout and navigation',
+      })
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Should online ordering be included\?/i })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
-    // Jump back to Step 2 via the clickable stepper, open Add a point form, and add a manual point
-    const stepper = screen.getByRole('navigation', { name: 'BriefReady workflow steps' });
-    fireEvent.click(within(stepper).getByRole('button', { name: /check brief/i }));
-    await waitFor(() => screen.getByText('Step 2 of 4'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add a point' }));
-    fireEvent.change(screen.getByLabelText('New point text'), {
+    // Add a manual question right in Step 3 (Blocker map) and verify custom links persist
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a question' }));
+    fireEvent.change(screen.getByLabelText('New question'), {
       target: { value: 'Client will write the text' },
     });
-    fireEvent.change(screen.getByLabelText('Point type'), {
-      target: { value: 'responsibility' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add question' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     const thirdBody = JSON.parse(fetchMock.mock.calls[2][1].body);
@@ -241,6 +243,7 @@ describe('App UI flow', () => {
     );
     const addedPoint = thirdBody.points.find((p) => p.text === 'Client will write the text');
     expect(addedPoint.field).toBe('text_writer');
+    expect(addedPoint.type).toBe('responsibility');
   });
 
   it('toggles between light mode and dark mode and saves the theme choice', () => {
@@ -263,21 +266,19 @@ describe('App UI flow', () => {
   });
 
   it('clears stale clipboard fallback text after the brief is edited', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation(async (url) => ({
-        ok: true,
-        json: async () =>
-          String(url).endsWith('/api/review')
-            ? MOCK_REVIEW_RESPONSE
-            : {
-                questions: MOCK_REVIEW_RESPONSE.questions,
-                work: MOCK_REVIEW_RESPONSE.work,
-                checklist: MOCK_REVIEW_RESPONSE.checklist,
-                doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
-              },
-      }))
-    );
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? MOCK_REVIEW_RESPONSE
+          : {
+              questions: MOCK_REVIEW_RESPONSE.questions,
+              work: MOCK_REVIEW_RESPONSE.work,
+              checklist: MOCK_REVIEW_RESPONSE.checklist,
+              doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
@@ -295,15 +296,15 @@ describe('App UI flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Brief' }));
     expect(await screen.findByLabelText(/copy manually/i)).toBeInTheDocument();
 
-    // Go back to Step 2 and add a point, then jump back to Step 4 and verify stale fallback cleared
-    fireEvent.click(within(stepper).getByRole('button', { name: /check brief/i }));
-    await waitFor(() => screen.getByText('Step 2 of 4'));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add a point' }));
-    fireEvent.change(screen.getByLabelText('New point text'), {
+    // Go back to Step 3 and add a task, then jump back to Step 4 and verify stale fallback cleared
+    fireEvent.click(within(stepper).getByRole('button', { name: /blocker map/i }));
+    await waitFor(() => screen.getByText('Step 3 of 4'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a task' }));
+    fireEvent.change(screen.getByLabelText('New task'), {
       target: { value: 'Add Instagram link' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(screen.getByText('Add Instagram link')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
     fireEvent.click(within(stepper).getByRole('button', { name: /checklist & copy/i }));
     await waitFor(() => screen.getByText('Step 4 of 4'));
@@ -325,5 +326,166 @@ describe('App UI flow', () => {
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('lets users add tasks and questions directly in Step 3 using the shared brief state', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? MOCK_REVIEW_RESPONSE
+          : {
+              questions: MOCK_REVIEW_RESPONSE.questions,
+              work: MOCK_REVIEW_RESPONSE.work,
+              checklist: MOCK_REVIEW_RESPONSE.checklist,
+              doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+
+    fireEvent.click(screen.getByRole('button', { name: /next: blocker map/i }));
+    await waitFor(() => screen.getByText('Step 3 of 4'));
+
+    // Add a task right under "Your work"
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a task' }));
+    fireEvent.change(screen.getByLabelText('New task'), {
+      target: { value: 'WhatsApp button' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    // Add a question right under "Questions to ask (in order)"
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a question' }));
+    fireEvent.change(screen.getByLabelText('New question'), {
+      target: { value: 'What is the target budget?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add question' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+
+    const body = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(body.points.some((p) => p.text === 'WhatsApp button' && p.type === 'feature')).toBe(
+      true
+    );
+    expect(
+      body.points.some((p) => p.text === 'What is the target budget?' && p.label === 'Missing')
+    ).toBe(true);
+  });
+
+  it('keeps row controls inside Edit and updates text and label in a single save', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? MOCK_REVIEW_RESPONSE
+          : {
+              questions: MOCK_REVIEW_RESPONSE.questions,
+              work: MOCK_REVIEW_RESPONSE.work,
+              checklist: MOCK_REVIEW_RESPONSE.checklist,
+              doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+
+    // Label dropdown is hidden until Edit is clicked
+    expect(screen.queryByLabelText('Label for Online ordering')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Online ordering' }));
+    fireEvent.change(screen.getByLabelText('Edit requirement text'), {
+      target: { value: 'Online cake ordering' },
+    });
+    fireEvent.change(screen.getByLabelText('Label for Online ordering'), {
+      target: { value: 'Confirmed' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const body = JSON.parse(fetchMock.mock.calls[1][1].body);
+    const updated = body.points.find((p) => p.id === 'pt_2');
+    expect(updated.text).toBe('Online cake ordering');
+    expect(updated.label).toBe('Confirmed');
+  });
+
+  it('batches blocker checkbox changes and saves once without mid-edit reordering', async () => {
+    const twoQReview = {
+      ...MOCK_REVIEW_RESPONSE,
+      questions: [
+        {
+          id: 'q_1',
+          pointId: 'pt_2',
+          text: 'First question?',
+          category: 'other',
+          blocks: ['feature_pt_2'],
+        },
+        {
+          id: 'q_2',
+          pointId: 'missing_text_writer',
+          text: 'Second question?',
+          category: 'deadline',
+          blocks: [],
+        },
+      ],
+    };
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? twoQReview
+          : {
+              questions: [
+                { ...twoQReview.questions[1], blocks: ['layout_nav'] },
+                { ...twoQReview.questions[0], blocks: ['feature_pt_2', 'layout_nav'] },
+              ],
+              work: twoQReview.work,
+              checklist: twoQReview.checklist,
+              doneWhen: twoQReview.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Step 2 of 4'));
+
+    fireEvent.click(screen.getByRole('button', { name: /next: blocker map/i }));
+    await waitFor(() => screen.getByText('Step 3 of 4'));
+
+    // Cancel discards draft changes without calling /api/recompute
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Change waiting questions for Page layout and navigation' })
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: /Second question\?/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Selecting two checkboxes makes zero intermediate API calls and commits both atomically on Save
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Change waiting questions for Page layout and navigation' })
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: /First question\?/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Second question\?/i }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    const body = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(body.links).toEqual(
+      expect.arrayContaining([
+        { questionId: 'q_1', workId: 'feature_pt_2' },
+        { questionId: 'q_1', workId: 'layout_nav' },
+        { questionId: 'q_2', workId: 'layout_nav' },
+      ])
+    );
   });
 });

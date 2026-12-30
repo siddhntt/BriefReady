@@ -29,8 +29,15 @@ export const PAGE_DONE_WHEN_TEMPLATES = {
 };
 
 export function buildUnclearQuestion(point) {
-  const quote = point.quote ? `"${point.quote}"` : `"${point.text}"`;
-  const lowerText = (point.text || '').toLowerCase();
+  const trimmedText = (point.text || '').trim();
+  const hasQuote = Boolean((point.quote || '').trim());
+  const quote = hasQuote ? `"${point.quote.trim()}"` : `"${trimmedText}"`;
+  const lowerText = trimmedText.toLowerCase();
+
+  // Keep manually added questions written in full question form verbatim.
+  if (!hasQuote && trimmedText.endsWith('?')) {
+    return trimmedText;
+  }
 
   if (point.contradiction) {
     return `You mentioned conflicting notes (${quote}). Should this be included or left out?`;
@@ -53,12 +60,14 @@ export function buildUnclearQuestion(point) {
   }
   if (point.field === 'pages') {
     if (point.reason && /uncertain refusal reach/i.test(point.reason)) {
-      return `Should we leave out "${point.text}" as well, or include it?`;
+      return `Should we leave out "${trimmedText}" as well, or include it?`;
     }
     if (point.vagueWord) {
       return `You mentioned ${quote} — which exact pages should be included?`;
     }
-    return `Can you confirm whether "${point.text}" (${quote}) should be included in this version?`;
+    return hasQuote
+      ? `Can you confirm whether "${trimmedText}" (${quote}) should be included in this version?`
+      : `Can you confirm whether "${trimmedText}" should be included in this version?`;
   }
   if (point.field === 'business') {
     return `Could you clarify ${quote} so we know the main purpose of the website?`;
@@ -70,12 +79,14 @@ export function buildUnclearQuestion(point) {
     return `Should online ordering be included in this version or saved for later?`;
   }
   if (point.reason && /uncertain refusal reach/i.test(point.reason)) {
-    return `Should we leave out "${point.text}" as well, or include it?`;
+    return `Should we leave out "${trimmedText}" as well, or include it?`;
   }
   if (point.reason && /not a clear refusal|question/i.test(point.reason)) {
-    return `Can you confirm whether "${point.text}" should be included in this version?`;
+    return `Can you confirm whether "${trimmedText}" should be included in this version?`;
   }
-  return `Can you clarify "${point.text}" (${quote}) — is it required for this version?`;
+  return hasQuote
+    ? `Can you clarify "${trimmedText}" (${quote}) — is it required for this version?`
+    : `Can you clarify "${trimmedText}"?`;
 }
 
 export function mapFieldToCategory(field, type) {
