@@ -50,8 +50,8 @@ export function useBriefReview() {
     if (errorState) setErrorState(null);
   }
 
-  function useExample() {
-    setRawText(BAKERY_EXAMPLE);
+  function useExample(sampleText = BAKERY_EXAMPLE) {
+    setRawText(typeof sampleText === 'string' ? sampleText : BAKERY_EXAMPLE);
     setValidationError('');
     setErrorState(null);
   }
@@ -286,6 +286,24 @@ export function useBriefReview() {
     runRecompute(review.points, review.excluded, links);
   }
 
+  function setQuestionLinks(questionId, workIds) {
+    if (!review) return;
+    const otherLinks = extractLinksFromQuestions(review.questions).filter(
+      (l) => l.questionId !== questionId
+    );
+    const seen = new Set();
+    const updatedForQuestion = [];
+    for (const workId of workIds) {
+      if (!workId || seen.has(workId)) continue;
+      seen.add(workId);
+      updatedForQuestion.push({ questionId, workId });
+    }
+    const nextLinks = [...otherLinks, ...updatedForQuestion];
+    setHasCustomLinks(true);
+    applyOptimisticLinks(nextLinks);
+    runRecompute(review.points, review.excluded, nextLinks);
+  }
+
   function setWorkLinks(workId, questionIds) {
     if (!review) return;
     const otherLinks = extractLinksFromQuestions(review.questions).filter(
@@ -341,6 +359,7 @@ export function useBriefReview() {
     restoreExcluded,
     addBlockerLink,
     removeBlockerLink,
+    setQuestionLinks,
     setWorkLinks,
     toggleChecklistItem,
     resetReview,

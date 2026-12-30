@@ -1,14 +1,36 @@
-// Copy controls exporting Brief, Questions, or Everything with masked placeholders restored locally.
+// Persistent verdict bar with colored summary chips and plain-text copy controls.
 import { useEffect, useRef, useState } from 'react';
 import { formatBriefText, formatEverythingText, formatQuestionsText } from '../lib/exportText.js';
 
-export default function CopyBar({ briefData, maskMap, summary }) {
+function CopyIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [fallbackText, setFallbackText] = useState('');
   const fallbackRef = useRef(null);
+  const prevBriefRef = useRef(briefData);
 
-  // Clear stale copied status or manual-copy text whenever the brief changes.
+  // Clear stale copied status or manual-copy text whenever the brief actually changes.
   useEffect(() => {
+    if (prevBriefRef.current === briefData) return;
+    prevBriefRef.current = briefData;
     setStatusMessage('');
     setFallbackText('');
   }, [briefData]);
@@ -48,33 +70,40 @@ export default function CopyBar({ briefData, maskMap, summary }) {
   }
 
   return (
-    <div className="copy-card panel" role="region" aria-label="Copy brief as plain text">
-      <div className="section-heading-row">
-        <h3 className="section-heading">Copy plain text for WhatsApp or email</h3>
-        <div className="summary-counts" aria-live="polite">
-          {summary}
+    <div className="copy-bar-wrap" role="region" aria-label="Brief summary and copy controls">
+      <div className="workbench-top-bar">
+        <div className="verdict-group">
+          <div className="verdict-headline">{verdictText}</div>
+          <div className="summary-counts" aria-live="polite">
+            {summary}
+          </div>
         </div>
-      </div>
-      <p className="section-hint">
-        Real emails and phone numbers are restored locally inside your browser only when you copy —
-        nothing extra is sent to the server.
-      </p>
 
-      <div className="copy-actions copy-card-actions">
-        <button type="button" className="btn" onClick={() => handleCopy('brief')}>
-          Brief
-        </button>
-        <button type="button" className="btn" onClick={() => handleCopy('questions')}>
-          Questions
-        </button>
-        <button type="button" className="btn btn-primary" onClick={() => handleCopy('everything')}>
-          Everything
-        </button>
-        {statusMessage && (
-          <span className="copy-status" role="status">
-            {statusMessage}
+        <div className="copy-actions-panel">
+          <span className="copy-bar-label">
+            <CopyIcon /> Copy for WhatsApp / email
           </span>
-        )}
+          <div className="copy-actions">
+            <button type="button" className="btn btn-small" onClick={() => handleCopy('brief')}>
+              Brief
+            </button>
+            <button type="button" className="btn btn-small" onClick={() => handleCopy('questions')}>
+              Questions
+            </button>
+            <button
+              type="button"
+              className="btn btn-small btn-primary"
+              onClick={() => handleCopy('everything')}
+            >
+              Everything
+            </button>
+            {statusMessage && (
+              <span className="copy-status" role="status">
+                {statusMessage}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {fallbackText && (

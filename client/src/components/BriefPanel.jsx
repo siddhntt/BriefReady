@@ -1,10 +1,13 @@
-// Minimal editable brief view: Confirmed, Unclear, Missing open; Excluded and Done when collapsed.
+// Editable brief view grouping Confirmed, Unclear, Missing, Excluded, and Done-when into distinct cards.
+import { useState } from 'react';
 import PointRow from './PointRow.jsx';
 import ExcludedList from './ExcludedList.jsx';
+import { splitDoneWhenSegments } from '../lib/pointHelpers.js';
 
 function BriefSection({
   title,
-  hint,
+  subhint,
+  tone,
   ariaLabel,
   items,
   emptyText,
@@ -16,13 +19,13 @@ function BriefSection({
   onDelete,
 }) {
   return (
-    <section className="section-block" aria-label={ariaLabel}>
+    <section className={`brief-card brief-card-${tone}`} aria-label={ariaLabel}>
       <div className="section-heading-row">
-        <div className="section-title-group">
+        <div>
           <h3 className="section-heading">{title}</h3>
-          {hint && <span className="section-inline-hint">{hint}</span>}
+          {subhint && <p className="section-subhint">{subhint}</p>}
         </div>
-        <span className="section-count">{items.length}</span>
+        <span className="section-count-badge">{items.length}</span>
       </div>
       {items.length === 0 ? (
         <p className="empty-state">{emptyText}</p>
@@ -56,8 +59,15 @@ export default function BriefPanel({
   onUpdateText,
   onChangeLabel,
   onDelete,
+  onAddPoint,
   onRestoreExcluded,
+  onNextTab,
 }) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newText, setNewText] = useState('');
+  const [newType, setNewType] = useState('feature');
+  const [newLabel, setNewLabel] = useState('Unclear');
+
   const confirmed = points.filter((p) => p.label === 'Confirmed');
   const unclear = points.filter((p) => p.label === 'Unclear');
   const missing = points.filter((p) => p.label === 'Missing');
@@ -71,11 +81,27 @@ export default function BriefPanel({
     onDelete,
   };
 
+  function handleAdd(e) {
+    e.preventDefault();
+    const cleaned = newText.trim();
+    if (!cleaned || !onAddPoint) return;
+    onAddPoint({ text: cleaned, type: newType, label: newLabel });
+    setNewText('');
+    setShowAddForm(false);
+  }
+
   return (
-    <div className="tab-panel">
+    <div className="brief-stack">
+      <div className="panel-guide">
+        <strong>Step 1 — Verify the extracted brief:</strong> Check each item against the
+        client&rsquo;s original message on the left. Fix any label, edit wording, or add missing
+        points below.
+      </div>
+
       <BriefSection
-        title="Confirmed"
-        hint="Verified by exact quote"
+        title="Confirmed requirements"
+        subhint="Matched directly to the client's words — safe to include in scope."
+        tone="confirmed"
         ariaLabel="Confirmed points"
         items={confirmed}
         emptyText="No items confirmed yet."
@@ -83,8 +109,9 @@ export default function BriefPanel({
       />
 
       <BriefSection
-        title="Unclear"
-        hint="Needs client reply"
+        title="Unclear / Needs clarification"
+        subhint="Vague words, maybe/later phrasing, or conditions — confirm before quoting."
+        tone="unclear"
         ariaLabel="Unclear points"
         items={unclear}
         emptyText="No unclear points."
@@ -92,8 +119,9 @@ export default function BriefPanel({
       />
 
       <BriefSection
-        title="Missing"
-        hint="Not mentioned yet"
+        title="Missing details"
+        subhint="Not mentioned in the message — turned into questions for the client."
+        tone="missing"
         ariaLabel="Missing fields"
         items={missing}
         emptyText="All required Round 2 fields are covered."
@@ -107,24 +135,121 @@ export default function BriefPanel({
         onRestore={onRestoreExcluded}
       />
 
-      <details className="collapsible-section" aria-label="Done when criteria">
-        <summary className="collapsible-summary">
-          <span className="collapsible-title">Done when</span>
-          <span className="section-count">{doneWhen.length}</span>
-          <span className="collapsible-hint">When is each item finished?</span>
-        </summary>
-        <div className="collapsible-body">
-          {doneWhen.length === 0 ? (
-            <p className="empty-state">To be confirmed once deliverables are confirmed.</p>
-          ) : (
-            <ul className="done-when-list">
-              {doneWhen.map((line, idx) => (
-                <li key={idx}>{line}</li>
-              ))}
-            </ul>
-          )}
+      <section className="brief-card brief-card-neutral" aria-label="Done when criteria">
+        <div className="section-heading-row">
+          <div>
+            <h3 className="section-heading">Finish criteria (&ldquo;Done when&rdquo;)</h3>
+            <p className="section-subhint">
+              Generated only from Confirmed items — unconfirmed details stay marked until answered.
+            </p>
+          </div>
+          <span className="section-count-badge">{doneWhen.length}</span>
         </div>
-      </details>
+        {doneWhen.length === 0 ? (
+          <p className="empty-state">To be confirmed once deliverables are confirmed.</p>
+        ) : (
+          <ul className="done-when-list">
+            {doneWhen.map((line, idx) => (
+              <li key={idx}>
+                {splitDoneWhenSegments(line).map((seg, segIdx) =>
+                  seg.isTbc ? (
+                    <span key={segIdx} className="tbc-pill">
+                      {seg.text}
+                    </span>
+                  ) : (
+                    <span key={segIdx}>{seg.text}</span>
+                  )
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="brief-footer-actions">
+        {onAddPoint && (
+          <div className="brief-add-wrap">
+            {!showAddForm ? (
+              <button type="button" className="btn btn-small" onClick={() => setShowAddForm(true)}>
+                + Add a point
+              </button>
+            ) : (
+              <form
+                className="add-point-form brief-card"
+                onSubmit={handleAdd}
+                aria-label="Add a point manually"
+              >
+                <div className="section-heading-row">
+                  <span className="input-label">Add a point</span>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      setShowAddForm(false);
+                      setNewText('');
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <div className="add-point-fields">
+                  <label htmlFor="new-point-text" className="sr-only">
+                    New point text
+                  </label>
+                  <input
+                    id="new-point-text"
+                    type="text"
+                    value={newText}
+                    onChange={(e) => setNewText(e.target.value)}
+                    placeholder="e.g. Client wants PDF menu download"
+                    maxLength={300}
+                    autoFocus
+                  />
+                  <label htmlFor="new-point-type" className="sr-only">
+                    Point type
+                  </label>
+                  <select
+                    id="new-point-type"
+                    value={newType}
+                    onChange={(e) => setNewType(e.target.value)}
+                  >
+                    <option value="deliverable">Deliverable</option>
+                    <option value="feature">Feature</option>
+                    <option value="constraint">Constraint</option>
+                    <option value="date">Date</option>
+                    <option value="responsibility">Responsibility</option>
+                  </select>
+                  <label htmlFor="new-point-label" className="sr-only">
+                    Point label
+                  </label>
+                  <select
+                    id="new-point-label"
+                    value={newLabel}
+                    onChange={(e) => setNewLabel(e.target.value)}
+                  >
+                    <option value="Unclear">Unclear</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Missing">Missing</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-small"
+                    disabled={!newText.trim()}
+                  >
+                    Add
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+        {onNextTab && !showAddForm && (
+          <button type="button" className="btn btn-primary btn-small" onClick={onNextTab}>
+            Next: See questions to ask &rarr;
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Shows masked emails/phones before sending and keeps privacy warnings visible without clutter.
+// Compact privacy notice that expands with masked placeholders only when content is entered.
 function renderMaskedWithTokens(maskedText) {
   const parts = maskedText.split(/(\[(?:EMAIL|PHONE)_\d+\])/g);
   return parts.map((part, idx) =>
@@ -16,11 +16,24 @@ export default function MaskPreview({ maskedText, items }) {
   const hasContent = maskedText.trim().length > 0;
   const hasMaskedItems = items.length > 0;
 
+  if (!hasContent) {
+    return (
+      <div className="privacy-notes" aria-label="Privacy and masking notes">
+        <span className="privacy-warning">
+          Names and addresses are not hidden. Check before sending.
+        </span>
+        <span>Prototype on a free AI tier: use made-up requests only.</span>
+      </div>
+    );
+  }
+
   return (
-    <section className="mask-preview" aria-label="Privacy and masking preview">
-      {hasContent && hasMaskedItems && (
+    <section className="mask-box" aria-label="Privacy and masking preview">
+      {hasMaskedItems ? (
         <>
-          <div className="mask-preview-title">Masked before sending ({items.length} hidden)</div>
+          <div className="mask-preview-title">
+            {items.length} contact detail{items.length === 1 ? '' : 's'} hidden before sending
+          </div>
           <ul className="mask-list" aria-label="Masked items">
             {items.map((item) => (
               <li key={item.placeholder}>
@@ -29,20 +42,23 @@ export default function MaskPreview({ maskedText, items }) {
               </li>
             ))}
           </ul>
-          <div className="mask-text-box">{renderMaskedWithTokens(maskedText)}</div>
+          <details className="mask-details">
+            <summary>Preview text sent to server</summary>
+            <div className="mask-text-box">{renderMaskedWithTokens(maskedText)}</div>
+          </details>
         </>
-      )}
-
-      {hasContent && !hasMaskedItems && (
+      ) : (
         <details className="mask-details">
-          <summary>No emails or phone numbers detected — preview text to be sent</summary>
+          <summary>No emails or phones found — preview text sent to server</summary>
           <div className="mask-text-box">{renderMaskedWithTokens(maskedText)}</div>
         </details>
       )}
 
-      <div className={`privacy-notes${hasContent ? ' with-divider' : ''}`}>
-        <p className="privacy-warning">Names and addresses are not hidden. Check before sending.</p>
-        <p>Prototype on a free AI tier: use made-up requests only.</p>
+      <div className="privacy-notes">
+        <span className="privacy-warning">
+          Names and addresses are not hidden. Check before sending.
+        </span>
+        <span>Prototype on a free AI tier: use made-up requests only.</span>
       </div>
     </section>
   );

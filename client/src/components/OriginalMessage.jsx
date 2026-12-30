@@ -26,7 +26,10 @@ export default function OriginalMessage({
     <aside className="original-column" aria-label="Original client message">
       <div className="original-panel">
         <div className="original-header">
-          <h2>Original message</h2>
+          <div className="original-title-group">
+            <h2>Original message</h2>
+            <span className="original-sub">Click any quote on the right to highlight it</span>
+          </div>
           <button
             type="button"
             className="btn btn-small mobile-toggle-btn"
@@ -51,7 +54,7 @@ export default function OriginalMessage({
           })}
         </div>
         <div className="original-footnote">
-          <span>Stays in your browser only. Click any quote to highlight it.</span>
+          <span>Private: stays in your browser only.</span>
           {activeQuotes && activeQuotes.length > 0 && (
             <button type="button" className="link-btn" onClick={onClearHighlight}>
               Clear highlight

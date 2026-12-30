@@ -1,10 +1,32 @@
-// Slim top header showing the BriefReady wordmark, tagline, theme toggle, and New request action.
+// Top navigation bar with brand mark, circular theme toggle, and Try it / New request action.
+export function BrandMark({ size = 28 }) {
+  return (
+    <svg
+      className="brand-mark"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect width="32" height="32" rx="8" fill="var(--color-accent)" />
+      <path
+        d="M9 11.5H23M9 16.25H17.5M9 21H13"
+        stroke="var(--color-accent-ink)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <circle cx="22.5" cy="21" r="2.5" fill="var(--color-unclear-solid)" />
+    </svg>
+  );
+}
+
 function ThemeIcon({ isDark }) {
   if (isDark) {
     return (
       <svg
-        width="15"
-        height="15"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -20,8 +42,8 @@ function ThemeIcon({ isDark }) {
   }
   return (
     <svg
-      width="15"
-      height="15"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -35,30 +57,37 @@ function ThemeIcon({ isDark }) {
   );
 }
 
-export default function Header({ isDark, onToggleTheme, onNewRequest, showNewRequest }) {
+export default function Header({ isDark, onToggleTheme, onNewRequest, showNewRequest, onTryIt }) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
         <div className="brand-group">
-          <span className="brand-name">BriefReady</span>
-          <span className="brand-tagline">
-            Know what you can start, and what to ask, before you say yes.
+          <span className="brand-name-wrap">
+            <BrandMark />
+            <span className="brand-name">
+              BriefReady<span className="brand-dot">.</span>
+            </span>
           </span>
         </div>
+
         <div className="header-actions">
           <button
             type="button"
-            className="btn btn-small theme-toggle"
+            className="btn theme-toggle"
             onClick={onToggleTheme}
             aria-pressed={isDark}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             <ThemeIcon isDark={isDark} />
-            <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
           </button>
-          {showNewRequest && (
-            <button type="button" className="btn btn-small" onClick={onNewRequest}>
+          {showNewRequest ? (
+            <button type="button" className="btn btn-small header-cta" onClick={onNewRequest}>
               New request
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary header-cta" onClick={onTryIt}>
+              Try it
             </button>
           )}
         </div>

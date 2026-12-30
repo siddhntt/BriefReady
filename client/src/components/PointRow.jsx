@@ -1,11 +1,31 @@
-// Renders a minimal brief row with a status marker, clickable quote, and an expandable Edit panel.
+// Renders a clearly labeled brief item row with status badge, client quote, explanation, and editing.
 import { useState } from 'react';
+import { formatPointType } from '../lib/pointHelpers.js';
 
 const STATUS_META = {
   Confirmed: { cls: 'status-confirmed', marker: '●', text: 'Confirmed' },
   Unclear: { cls: 'status-unclear', marker: '▲', text: 'Unclear' },
   Missing: { cls: 'status-missing', marker: '○', text: 'Missing' },
 };
+
+function HighlightIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
 
 export function StatusBadge({ label }) {
   const meta = STATUS_META[label] || { cls: 'status-excluded', marker: '×', text: label };
@@ -30,11 +50,6 @@ export default function PointRow({
   const [draftText, setDraftText] = useState(point.text);
   const [draftLabel, setDraftLabel] = useState(point.label);
 
-  const meta = STATUS_META[point.label] || {
-    cls: 'status-excluded',
-    marker: '×',
-    text: point.label,
-  };
   const quoteList =
     Array.isArray(point.quotes) && point.quotes.length > 0
       ? point.quotes
@@ -80,11 +95,11 @@ export default function PointRow({
               maxLength={300}
               autoFocus
             />
-            <label htmlFor={`label-${point.id}`} className="sr-only">
+            <label htmlFor={`edit-label-${point.id}`} className="sr-only">
               Label for {point.text}
             </label>
             <select
-              id={`label-${point.id}`}
+              id={`edit-label-${point.id}`}
               className="label-select"
               value={draftLabel}
               onChange={(e) => setDraftLabel(e.target.value)}
@@ -120,36 +135,58 @@ export default function PointRow({
         <div className="point-main">
           <div className="point-text-col">
             <div className="point-title-line">
-              <span className={`status-marker ${meta.cls}`} aria-hidden="true">
-                {meta.marker}
-              </span>
-              <span className="sr-only">{meta.text}: </span>
+              <StatusBadge label={point.label} />
               <span className="point-text">{point.text}</span>
+              <span className="point-type-tag">{formatPointType(point.type)}</span>
               {point.needsReview && <span className="needs-review-tag">Needs review</span>}
             </div>
 
             {quoteList.length > 0 && (
               <div className="point-meta">
+                <span className="meta-label">Client wrote:</span>
                 {quoteList.map((q, idx) => (
                   <button
                     key={`${point.id}-q-${idx}`}
                     type="button"
                     className={`quote-btn${isQuoteActive(q) ? ' active' : ''}`}
                     onClick={() => onSelectQuote(quoteList)}
-                    title="Highlight quote in original message"
+                    title="Click to highlight this quote in the original message"
                   >
-                    &ldquo;{q}&rdquo;
+                    <HighlightIcon />
+                    <span>&ldquo;{q}&rdquo;</span>
                   </button>
                 ))}
               </div>
             )}
 
             {point.reason && point.label !== 'Confirmed' && (
-              <p className="point-reason">{point.reason}</p>
+              <p className="point-reason">
+                <span className="meta-label">
+                  {point.label === 'Missing' ? 'Why needed:' : 'Why unclear:'}
+                </span>{' '}
+                {point.reason}
+              </p>
             )}
           </div>
 
           <div className="point-controls">
+            {onChangeLabel && (
+              <>
+                <label htmlFor={`quick-label-${point.id}`} className="sr-only">
+                  Status for {point.text}
+                </label>
+                <select
+                  id={`quick-label-${point.id}`}
+                  className="label-select"
+                  value={point.label}
+                  onChange={(e) => onChangeLabel(point.id, e.target.value)}
+                >
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Unclear">Unclear</option>
+                  <option value="Missing">Missing</option>
+                </select>
+              </>
+            )}
             <button
               type="button"
               className="btn btn-small"

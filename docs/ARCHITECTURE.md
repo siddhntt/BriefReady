@@ -71,7 +71,7 @@
 ### `client/src/`
 
 - `main.jsx`: Mounts React app and CSS stylesheets.
-- `App.jsx`: Guides users through the 4-step workflow (`Paste → Check brief → Blocker map → Checklist & copy`).
+- `App.jsx`: Coordinates the start screen and spacious 4-tab review workbench (`Brief`, `Questions`, `Blocker map`, `Checklist`).
 - `hooks/useTheme.js`: Light/dark mode toggle synced with `data-theme` (saves only theme choice).
 - `hooks/useBriefReview.js`: Masking, review API calls, stale-response guards, edits, and recompute.
 - `api/reviewApi.js`: `fetch` wrapper for `/api/review` and `/api/recompute` with timeout handling.
@@ -80,16 +80,16 @@
 - `lib/exportText.js`: Plain-text formatter for Brief, Questions, and Everything copies.
 - `lib/pointHelpers.js`: Helper functions for inferring manual point fields and blocker links.
 - `components/Header.jsx`: Slim header with wordmark, tagline, light/dark toggle, and New request action.
-- `components/StepIndicator.jsx`: Clickable 4-step progress indicator across all workflow screens.
-- `components/RequestInput.jsx`: Textarea with live 4000-character counter and bakery example link.
+- `components/RequestInput.jsx`: Textarea with live 4000-character counter and one-click sample request presets.
 - `components/MaskPreview.jsx`: Compact masking preview and required privacy notices before sending.
 - `components/OriginalMessage.jsx`: Sticky/collapsible unmasked message with quote highlighting.
-- `components/AddItemForm.jsx`: Shared 2-field form for adding a task or question in Step 3.
-- `components/BriefPanel.jsx`: Minimal Confirmed, Unclear, Missing view with collapsed Excluded and Done-when sections.
-- `components/PointRow.jsx`: Compact row with status marker, clickable quote, edit/relabel/delete.
+- `components/AddItemForm.jsx`: Shared 2-field form for adding a task or question.
+- `components/BriefPanel.jsx`: Confirmed, Unclear, Missing, Excluded, Done-when, and inline Add-point form.
+- `components/PointRow.jsx`: Compact row with status marker, quick status dropdown, clickable quote, and expandable Edit panel.
 - `components/ExcludedList.jsx`: Excluded items with "Restore as Unclear".
-- `components/QuestionsBlockersPanel.jsx`: Side-by-side blocker map with Q-numbered ordered questions (left) and compact task table with `Q1/Q2` jump chips and checkbox editing (right).
-- `components/Checklist.jsx`: Tickable checklist split into ready and waiting groups with progress count.
-- `components/CopyBar.jsx`: Combined summary counts and Copy Brief/Questions/Everything bar with fallback textarea.
+- `components/QuestionList.jsx`: Priority-ordered numbered client questions showing blocked tasks.
+- `components/BlockerMap.jsx`: Ready-now work banner and task-to-question dependency table with batched checkbox editing.
+- `components/Checklist.jsx`: Tickable checklist with progress bar split into ready and waiting groups.
+- `components/CopyBar.jsx`: Persistent verdict, summary counts, and Copy Brief/Questions/Everything bar with fallback textarea.
 - `components/Notice.jsx`: Warning, error, and info banners.
 - `styles/tokens.css`, `base.css`, `app.css`: Light/dark design tokens, resets, responsive 360 px layout.

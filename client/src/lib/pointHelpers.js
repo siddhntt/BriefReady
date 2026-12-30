@@ -58,6 +58,37 @@ export function buildTaskPayload(text, label) {
   };
 }
 
+const POINT_TYPE_LABELS = {
+  deliverable: 'Deliverable',
+  feature: 'Feature',
+  constraint: 'Style / Rule',
+  date: 'Timeline',
+  responsibility: 'Responsibility',
+};
+
+const QUESTION_CATEGORY_LABELS = {
+  deadline: 'Timeline',
+  scope: 'Scope & Features',
+  design: 'Design & Style',
+  other: 'Content & Ownership',
+};
+
+export function formatPointType(type) {
+  return POINT_TYPE_LABELS[type] || 'Item';
+}
+
+export function formatQuestionCategory(category) {
+  return QUESTION_CATEGORY_LABELS[category] || 'General';
+}
+
+export function splitDoneWhenSegments(line) {
+  const parts = String(line || '').split(/(\[To be confirmed[^\]]*\])/gi);
+  return parts.filter(Boolean).map((part) => ({
+    text: part,
+    isTbc: /^\[To be confirmed[^\]]*\]$/i.test(part),
+  }));
+}
+
 export function buildQuestionPayload(text, label) {
   const value = text || '';
   if (PHOTO_KEYWORD_RE.test(value)) {
