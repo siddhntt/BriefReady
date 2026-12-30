@@ -4,7 +4,7 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 // Matches common international, Indian mobile/landline, and grouped phone formats without touching dates or prices.
 const PHONE_CANDIDATE_RE =
-  /(?<![A-Za-z0-9₹$€£+\/.])(?:\+\d{1,3}[\s.-]?(?:\(\d{1,5}\)[\s.-]?)?(?:\d[\s.-]?){6,14}\d|\(\d{2,5}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|0[6-9]\d{4}[-\s]\d{5}|0\d{2,4}[-\s]\d{6,8}|[6-9]\d{4}[-\s]\d{5}|(?:91[-\s])?[6-9]\d{9}|0[6-9]\d{9}|\d{3}[-\s]\d{3}[-\s]\d{4}|\d{5}[-\s]\d{5}|\d{10})(?![A-Za-z0-9]|\.\d|-\d|\/[\d-])/g;
+  /(?<![A-Za-z0-9₹$€£+\/.])(?:\+\d{1,3}[\s.-]?(?:\(\d{1,5}\)[\s.-]?)?(?:\d[\s.-]?){6,14}\d|\(\d{2,5}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|0[6-9]\d{4}[-\s]\d{5}|0\d{2,4}[-\s]\d{3,4}[-\s]?\d{3,4}|[6-9]\d{4}[-\s]\d{5}|(?:91[-\s])?[6-9]\d{9}|0[6-9]\d{9}|\d{3}[-\s]\d{3}[-\s]\d{4}|\d{5}[-\s]\d{5}|\d{10})(?![A-Za-z0-9]|\.\d|-\d|\/[\d-])/g;
 
 const DATE_LIKE_RE = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})$/;
 const CURRENCY_PREFIX_RE = /(?:rs\.?|inr|usd|eur|gbp|mrp|price|cost|budget|[₹$€£])\s*$/i;

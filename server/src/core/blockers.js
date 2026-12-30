@@ -21,6 +21,8 @@ function getPageConceptsFromPoints(points) {
 
   for (const p of points) {
     if (p.label === 'Missing' || p.field === 'contact_method') continue;
+    // Keep manually added feature tasks (e.g. "PDF menu download") as their own task row.
+    if (p.source === 'user' && p.type === 'feature' && p.field === 'feature') continue;
     for (const pageKey of extractPageKeysFromPoint(p)) {
       allPages.add(pageKey);
       if (p.label === 'Confirmed') confirmedPages.add(pageKey);
@@ -28,11 +30,6 @@ function getPageConceptsFromPoints(points) {
   }
 
   return { confirmedPages, allPages };
-}
-
-function isPagePoint(point) {
-  if (point.field === 'pages') return true;
-  return point.type === 'deliverable' && extractPageKeysFromPoint(point).length > 0;
 }
 
 export function buildWorkItems(points) {
@@ -46,14 +43,26 @@ export function buildWorkItems(points) {
     work.push(item);
   }
 
+  // Collect custom deliverable pages not covered by the 13 built-in page concepts
+  // (for example "food photos page", "courses page", or "events page").
+  const customPages = points.filter(
+    (p) =>
+      (p.label === 'Confirmed' || p.label === 'Unclear') &&
+      p.type === 'deliverable' &&
+      p.field === 'pages' &&
+      extractPageKeysFromPoint(p).length === 0
+  );
+  const hasConfirmedPage =
+    confirmedPages.size >= 1 || customPages.some((p) => p.label === 'Confirmed');
+
   addWork({
     id: 'layout_nav',
     title: 'Page layout and navigation',
     kind: 'layout',
-    canStart: confirmedPages.size >= 1,
+    canStart: hasConfirmedPage,
   });
 
-  // One work item per mentioned page (Confirmed or Unclear).
+  // One work item per mentioned built-in page (Confirmed or Unclear).
   const orderedPages = PAGE_CONCEPTS.filter((key) => allPages.has(key));
   for (const pageKey of orderedPages) {
     addWork({
@@ -65,9 +74,22 @@ export function buildWorkItems(points) {
     });
   }
 
-  // One work item per uncertain feature point (avoid duplicating page work items).
+  // One work item per custom deliverable page (Confirmed or Unclear).
+  for (const p of customPages) {
+    const title = p.text.replace(/\s*\(unclear\)\s*$/i, '').trim() || 'Custom page';
+    addWork({
+      id: `page_custom_${p.id}`,
+      title,
+      kind: 'page',
+      pointId: p.id,
+      canStart: p.label === 'Confirmed',
+    });
+  }
+
+  // Include uncertain features and confirmed feature tasks (avoid duplicating pages or general questions).
   for (const p of points) {
-    if (p.label !== 'Unclear') continue;
+    const isConfirmedFeature = p.label === 'Confirmed' && p.type === 'feature';
+    if (p.label !== 'Unclear' && !isConfirmedFeature) continue;
     if (
       p.field === 'deadline' ||
       p.field === 'design_style' ||
@@ -78,16 +100,17 @@ export function buildWorkItems(points) {
     ) {
       continue;
     }
+    if (p.type === 'constraint' && p.field === 'constraint') continue;
     if (p.field === 'pages') continue;
-    if (isPagePoint(p) && p.type === 'deliverable') continue;
+    if (p.type === 'deliverable' && extractPageKeysFromPoint(p).length > 0) continue;
 
-    const title = p.text.replace(/\s*\(unclear\)\s*$/i, '').trim() || 'Uncertain feature';
+    const title = p.text.replace(/\s*\(unclear\)\s*$/i, '').trim() || 'Feature task';
     addWork({
       id: `feature_${p.id}`,
       title,
       kind: 'feature',
       pointId: p.id,
-      canStart: false,
+      canStart: p.label === 'Confirmed',
     });
   }
 
@@ -115,11 +138,7 @@ export function buildDefaultLinks(questionDrafts, workItems, points) {
   const hasContactPage = workItems.some((w) => w.id === 'page_contact');
   const hasVisualDesign = workItems.some((w) => w.id === 'visual_design');
   const hasFinalSchedule = workItems.some((w) => w.id === 'final_schedule');
-  const hasConfirmedPage = points.some(
-    (p) =>
-      p.label === 'Confirmed' &&
-      PAGE_CONCEPTS.some((k) => extractConcepts(`${p.text || ''} ${p.quote || ''}`).has(k))
-  );
+  const hasConfirmedPage = workItems.some((w) => w.kind === 'page' && w.canStart);
 
   function addLink(questionId, workId) {
     if (!workId || !questionId) return;
@@ -143,27 +162,28 @@ export function buildDefaultLinks(questionDrafts, workItems, points) {
       addLink(q.id, 'visual_design');
     } else if (q.field === 'pages' && !hasConfirmedPage) {
       const point = points.find((p) => p.id === q.pointId);
-      const pageMatches = point
-        ? PAGE_CONCEPTS.filter((k) =>
-            extractConcepts(`${point.text || ''} ${point.quote || ''}`).has(k)
-          )
-        : [];
-      if (pageMatches.length === 1 && workItems.some((w) => w.id === `page_${pageMatches[0]}`)) {
+      const customWorkId = q.pointId ? `page_custom_${q.pointId}` : '';
+      const pageMatches = point ? extractPageKeysFromPoint(point) : [];
+      if (customWorkId && workItems.some((w) => w.id === customWorkId)) {
+        addLink(q.id, customWorkId);
+      } else if (pageMatches.length === 1 && workItems.some((w) => w.id === `page_${pageMatches[0]}`)) {
         addLink(q.id, `page_${pageMatches[0]}`);
       } else {
         addLink(q.id, 'layout_nav');
       }
     } else if (q.pointId) {
       const ownWorkId = `feature_${q.pointId}`;
-      if (workItems.some((w) => w.id === ownWorkId)) {
+      const customPageId = `page_custom_${q.pointId}`;
+      if (workItems.some((w) => w.id === customPageId)) {
+        addLink(q.id, customPageId);
+      } else if (workItems.some((w) => w.id === ownWorkId)) {
         addLink(q.id, ownWorkId);
       } else {
-        // Check if this unclear point is itself a page (e.g., unclear "gallery").
+        // Check if this unclear point is itself a built-in page (e.g., unclear "gallery").
         const point = points.find((p) => p.id === q.pointId);
         if (point) {
-          const concepts = extractConcepts(`${point.text || ''} ${point.quote || ''}`);
-          for (const key of PAGE_CONCEPTS) {
-            if (concepts.has(key) && workItems.some((w) => w.id === `page_${key}`)) {
+          for (const key of extractPageKeysFromPoint(point)) {
+            if (workItems.some((w) => w.id === `page_${key}`)) {
               addLink(q.id, `page_${key}`);
             }
           }

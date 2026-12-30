@@ -36,7 +36,15 @@ export function buildQuestionsAndWork(points, userLinks = null) {
   // Then add Missing field questions (preserving REQUIRED_FIELDS order).
   missingPoints.forEach((p, idx) => {
     const def = getMissingTemplate(p.field);
-    const text = def ? def.defaultQuestion : `Could you confirm: ${p.text}?`;
+    const trimmed = (p.text || '').trim();
+    const isCustomQuestion = p.source === 'user' && trimmed.endsWith('?');
+    const text = isCustomQuestion
+      ? trimmed
+      : def
+        ? def.defaultQuestion
+        : trimmed.endsWith('?')
+          ? trimmed
+          : `Could you confirm: ${trimmed}?`;
     const dedupeKey = `${p.field || 'other'}::${normalizeForMatch(text)}`;
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);

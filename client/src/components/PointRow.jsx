@@ -1,4 +1,4 @@
-// Renders a single compact brief point row with status marker, clickable quote, and edit controls.
+// Renders a minimal brief row with a status marker, clickable quote, and an expandable Edit panel.
 import { useState } from 'react';
 
 const STATUS_META = {
@@ -21,13 +21,16 @@ export default function PointRow({
   point,
   activeQuotes,
   onSelectQuote,
+  onUpdatePoint,
   onUpdateText,
   onChangeLabel,
   onDelete,
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(point.text);
+  const [draftText, setDraftText] = useState(point.text);
+  const [draftLabel, setDraftLabel] = useState(point.label);
 
+  const meta = STATUS_META[point.label] || { cls: 'status-excluded', marker: '×', text: point.label };
   const quoteList =
     Array.isArray(point.quotes) && point.quotes.length > 0
       ? point.quotes
@@ -37,107 +40,119 @@ export default function PointRow({
 
   const isQuoteActive = (q) => Array.isArray(activeQuotes) && activeQuotes.includes(q);
 
-  function saveEdit(e) {
-    e.preventDefault();
-    const cleaned = draft.trim();
-    if (!cleaned) return;
-    onUpdateText(point.id, cleaned);
-    setEditing(false);
+  function startEdit() {
+    setDraftText(point.text);
+    setDraftLabel(point.label);
+    setEditing(true);
   }
 
-  function startEdit() {
-    setDraft(point.text);
-    setEditing(true);
+  function saveEdit(e) {
+    e.preventDefault();
+    const cleaned = draftText.trim();
+    if (!cleaned) return;
+    if (onUpdatePoint) {
+      onUpdatePoint(point.id, { text: cleaned, label: draftLabel });
+    } else {
+      if (cleaned !== point.text && onUpdateText) onUpdateText(point.id, cleaned);
+      if (draftLabel !== point.label && onChangeLabel) onChangeLabel(point.id, draftLabel);
+    }
+    setEditing(false);
   }
 
   return (
     <div className="point-row">
-      <div className="point-main">
-        <div className="point-text-col">
-          {editing ? (
-            <form className="edit-row" onSubmit={saveEdit}>
-              <label htmlFor={`edit-${point.id}`} className="sr-only">
-                Edit requirement text
-              </label>
-              <input
-                id={`edit-${point.id}`}
-                type="text"
-                className="edit-input"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={300}
-              />
-              <button type="submit" className="btn btn-small btn-primary">
-                Save
-              </button>
+      {editing ? (
+        <form className="point-edit-panel" onSubmit={saveEdit} aria-label={`Edit ${point.text}`}>
+          <div className="edit-row">
+            <label htmlFor={`edit-${point.id}`} className="sr-only">
+              Edit requirement text
+            </label>
+            <input
+              id={`edit-${point.id}`}
+              type="text"
+              className="edit-input"
+              value={draftText}
+              onChange={(e) => setDraftText(e.target.value)}
+              maxLength={300}
+              autoFocus
+            />
+            <label htmlFor={`label-${point.id}`} className="sr-only">
+              Label for {point.text}
+            </label>
+            <select
+              id={`label-${point.id}`}
+              className="label-select"
+              value={draftLabel}
+              onChange={(e) => setDraftLabel(e.target.value)}
+            >
+              <option value="Confirmed">Confirmed</option>
+              <option value="Unclear">Unclear</option>
+              <option value="Missing">Missing</option>
+            </select>
+          </div>
+          <div className="point-edit-actions">
+            <button
+              type="button"
+              className="btn btn-small btn-danger-text"
+              onClick={() => onDelete(point.id)}
+            >
+              {point.label === 'Missing' ? 'Remove' : 'Delete'}
+            </button>
+            <div className="copy-actions">
               <button type="button" className="btn btn-small" onClick={() => setEditing(false)}>
                 Cancel
               </button>
-            </form>
-          ) : (
-            <div className="point-title-line">
-              <StatusBadge label={point.label} />
-              <span className="point-text">{point.text}</span>
+              <button type="submit" className="btn btn-small btn-primary" disabled={!draftText.trim()}>
+                Save
+              </button>
             </div>
-          )}
+          </div>
+        </form>
+      ) : (
+        <div className="point-main">
+          <div className="point-text-col">
+            <div className="point-title-line">
+              <span className={`status-marker ${meta.cls}`} aria-hidden="true">
+                {meta.marker}
+              </span>
+              <span className="sr-only">{meta.text}: </span>
+              <span className="point-text">{point.text}</span>
+              {point.needsReview && <span className="needs-review-tag">Needs review</span>}
+            </div>
 
-          <div className="point-meta">
-            <span>{point.type}</span>
-            {point.source === 'user' && !point.quote && <span>Added by you</span>}
-            {point.source === 'user' && point.quote && <span>Edited by you</span>}
-            {point.source === 'keyword' && <span>Keyword match</span>}
-            {point.needsReview && <span className="privacy-warning">Needs review</span>}
+            {quoteList.length > 0 && (
+              <div className="point-meta">
+                {quoteList.map((q, idx) => (
+                  <button
+                    key={`${point.id}-q-${idx}`}
+                    type="button"
+                    className={`quote-btn${isQuoteActive(q) ? ' active' : ''}`}
+                    onClick={() => onSelectQuote(quoteList)}
+                    title="Highlight quote in original message"
+                  >
+                    &ldquo;{q}&rdquo;
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {point.reason && point.label !== 'Confirmed' && (
+              <p className="point-reason">{point.reason}</p>
+            )}
           </div>
 
-          {quoteList.length > 0 && (
-            <div className="point-meta">
-              {quoteList.map((q, idx) => (
-                <button
-                  key={`${point.id}-q-${idx}`}
-                  type="button"
-                  className={`quote-btn${isQuoteActive(q) ? ' active' : ''}`}
-                  onClick={() => onSelectQuote(quoteList)}
-                  title="Highlight quote in original message"
-                >
-                  &ldquo;{q}&rdquo;
-                </button>
-              ))}
-            </div>
-          )}
-
-          {point.reason && point.label !== 'Confirmed' && (
-            <p className="point-reason">{point.reason}</p>
-          )}
-        </div>
-
-        <div className="point-controls">
-          <label htmlFor={`label-${point.id}`} className="sr-only">
-            Label for {point.text}
-          </label>
-          <select
-            id={`label-${point.id}`}
-            className="label-select"
-            value={point.label}
-            onChange={(e) => onChangeLabel(point.id, e.target.value)}
-          >
-            <option value="Confirmed">Confirmed</option>
-            <option value="Unclear">Unclear</option>
-            <option value="Missing">Missing</option>
-          </select>
-          {!editing && (
-            <button type="button" className="btn btn-small" onClick={startEdit}>
+          <div className="point-controls">
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={startEdit}
+              aria-label={`Edit ${point.text}`}
+            >
               Edit
             </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-small btn-danger-text"
-            onClick={() => onDelete(point.id)}
-          >
-            {point.label === 'Missing' ? 'Remove' : 'Delete'}
-          </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
