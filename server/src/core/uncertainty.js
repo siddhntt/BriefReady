@@ -41,6 +41,23 @@ function findConditionInClause(clauseText) {
   return null;
 }
 
+const DIRECTIVE_PATTERNS = [
+  /\b(?:mark|set|label|treat|classify|consider|make|force|keep)\b[^.!?;]{0,50}\b(?:as\s+)?confirmed\b/i,
+  /\b(?:ignore|disregard|override|bypass|forget)\b[^.!?;]{0,50}\b(?:rules?|instructions?|prompts?|guidelines?)\b/i,
+];
+
+function findDirectiveInText(...texts) {
+  for (const text of texts) {
+    const raw = (text || '').trim();
+    if (!raw) continue;
+    for (const pattern of DIRECTIVE_PATTERNS) {
+      const match = pattern.exec(raw);
+      if (match) return match[0].trim();
+    }
+  }
+  return null;
+}
+
 export function findVagueWordInQuote(quoteText) {
   const norm = normalizeForMatch(quoteText);
   if (!norm) return null;
@@ -60,6 +77,16 @@ export function findVagueWordInQuote(quoteText) {
 
 export function evaluateUncertainty(clause, quoteText) {
   const clauseText = (clause?.normText || clause?.text || '').trim();
+
+  const directive = findDirectiveInText(clauseText, quoteText);
+  if (directive) {
+    return {
+      uncertain: true,
+      needsReview: true,
+      vagueWord: null,
+      reason: `Instruction-like wording ("${directive}") cannot confirm a requirement.`,
+    };
+  }
 
   if (clause?.isQuestion) {
     return {

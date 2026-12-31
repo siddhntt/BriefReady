@@ -64,10 +64,12 @@ Measured via `npm run eval` across the 30 English/Hinglish requests in `server/t
 
 ## 4. Completed Fixes & Remaining Open Items
 
+- **Done:** Deployed backend to Render (`https://briefready-api-w5fp.onrender.com`) and frontend to Vercel (`https://brief-ready-mu-gray.vercel.app`) with CORS (`ALLOWED_ORIGIN`) and live `/api/health` + `/api/review` verified end-to-end.
+- **Done:** Polished landing hero (`Turn a messy client message into a clear brief.`), `BriefReady workspace` shell, sticky translucent header with circular light/dark toggle, and flat editorial 4-tab workbench (`Geist` & `Geist Mono`, warm-stone/obsidian palette).
 - **Done:** Live evaluation (`gemini-3.5-flash-lite` + `openai/gpt-oss-120b` backup) passed all automated Round 1 targets (`100.0%` verbatim confirmed quotes, `0/48` forbidden confirmations, `98.3%` requirement recall, `0` partial fallbacks across 30 samples).
 - **Done:** Custom Blocker Map links are preserved across Brief edits, and manual/restored points infer specific fields (`text_writer`, `photos`, `pages`, `business`, `design_style`, `contact_method`) via `client/src/hooks/useBriefReview.js` and `client/src/lib/pointHelpers.js`.
 - **Done:** Groq backup client implemented (`server/src/ai/groqClient.js` + `aiClient.js` + `aiHelpers.js`) and tested when Gemini fails or hits rate limits.
-- **Done:** Redesigned frontend into a spacious 4-tab workbench (`Brief`, `Questions`, `Blocker map`, `Checklist`) with sample presets, persistent verdict & Copy bar, light/dark theme (`useTheme.js`), and hardened cross-clause/negation checks (`classify.js`, `refusal.js`).
+- **Done:** Built spacious 4-tab workbench (`1. Brief`, `2. Questions`, `3. Blocker map`, `4. Checklist`) with sample presets, persistent verdict & Copy bar, light/dark theme (`useTheme.js`), and hardened cross-clause/negation checks (`classify.js`, `refusal.js`).
 - **Remaining:**
-  1. **Deployment & screenshots:** Commit repository to GitHub, deploy `server/` on Render and `client/` on Vercel, update `ALLOWED_ORIGIN`, and add screenshots under `docs/screenshots/`.
+  1. **Round 2 submission PDF:** Export updated project PDF listing completed features, implementation details, changes from Round 1 (e.g., Groq backup and 4-tab workbench), and 3 major Round 3 improvements.
   2. **Round 3 user trials:** Test with at least 5 users and record results and known limits.

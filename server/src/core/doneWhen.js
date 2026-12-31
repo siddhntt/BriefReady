@@ -14,28 +14,48 @@ export function buildDoneWhen(points) {
   const doneWhen = [];
   const emittedPages = new Set();
   const emittedTextKeys = new Set();
+  const businessItems = [];
 
   for (const p of confirmed) {
     if (p.type !== 'deliverable' && p.type !== 'feature' && p.field !== 'pages') continue;
 
-    const pageMatches = extractPageKeysFromPoint(p);
+    if (p.field === 'business') {
+      businessItems.push(p);
+      continue;
+    }
 
-    if (pageMatches.length > 0 && (p.field === 'pages' || p.type === 'deliverable')) {
+    const pageMatches =
+      p.field === 'pages' || p.type === 'deliverable' ? extractPageKeysFromPoint(p) : [];
+
+    if (pageMatches.length > 0) {
       for (const pageKey of pageMatches) {
         if (emittedPages.has(pageKey)) continue;
         emittedPages.add(pageKey);
         const fn = PAGE_DONE_WHEN_TEMPLATES[pageKey];
-        const line = fn ? fn({ contactMethod }) : `${p.text}: To be confirmed`;
-        doneWhen.push(line);
+        if (fn) {
+          doneWhen.push(fn({ contactMethod }));
+        }
       }
       continue;
     }
 
-    // Business website deliverable without a specific page template or standalone confirmed feature.
+    // Custom confirmed page or standalone confirmed feature without a built-in page template.
     const key = (p.text || '').trim().toLowerCase();
     if (!key || emittedTextKeys.has(key)) continue;
     emittedTextKeys.add(key);
-    doneWhen.push(`${p.text}: To be confirmed`);
+    doneWhen.push(`${p.text} is done when [To be confirmed: final scope and finish criteria].`);
+  }
+
+  // Show overall-site finish line only when no specific Confirmed pages or features exist yet.
+  if (doneWhen.length === 0) {
+    for (const b of businessItems) {
+      const key = (b.text || '').trim().toLowerCase();
+      if (!key || emittedTextKeys.has(key)) continue;
+      emittedTextKeys.add(key);
+      doneWhen.push(
+        `${b.text} is done when [To be confirmed: pages, content, and launch details].`
+      );
+    }
   }
 
   return doneWhen;

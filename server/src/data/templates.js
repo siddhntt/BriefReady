@@ -39,6 +39,12 @@ export function buildUnclearQuestion(point) {
     return trimmedText;
   }
 
+  if (
+    point.contradictionType === 'page_count' ||
+    /single-page site alongside separate pages/i.test(point.reason || '')
+  ) {
+    return 'You mentioned both a single-page website and separate pages — should this be a single-page layout or multiple pages?';
+  }
   if (point.contradiction) {
     return `You mentioned conflicting notes (${quote}). Should this be included or left out?`;
   }

@@ -7,7 +7,7 @@
 3. **Server validation & safety net (`server/`)**: Express applies CORS (`ALLOWED_ORIGIN`), JSON size limits, per-IP rate limiting (with `trust proxy` enabled for Render), input validation, and re-runs `maskSensitive()` as a safety net.
 4. **Structured extraction (`server/src/ai/`)**: When `GEMINI_API_KEY` is configured, `geminiClient.js` calls `@google/genai` (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) with `responseMimeType: "application/json"`, `responseJsonSchema`, and a 20-second timeout. It retries once only on malformed JSON. If Gemini fails, times out, hits rate limits, or has no key, `aiClient.js` falls back to `groqClient.js` when `GROQ_API_KEY` is configured (`GROQ_MODEL`, default `openai/gpt-oss-120b`, `json_object` mode with one JSON retry). The prompt explicitly marks the client message as untrusted data and forbids returning labels. `schema.js` validates the JSON and strips any unexpected properties (such as `label`).
 5. **Deterministic rules (`server/src/core/`)**: If both Gemini and Groq are unavailable, fail, time out, hit rate limits, or fail JSON validation twice, `fallbackExtract.js` extracts keyword-based candidates (`source: "keyword"`, `mode: "partial"`). Every candidate (AI or fallback) passes through the exact same pure rules pipeline.
-6. **Step-by-step review & local editing (`client/`)**: Guides the user through 4 clickable steps: **1. Paste message** → **2. Check brief** (side-by-side with the original message) → **3. Blocker map** (side-by-side with the original message) → **4. Checklist & copy**. Each step shows a concise plain-English explanation of what it is for, and a light/dark mode toggle lives in the header. User edits call `POST /api/recompute` without calling Gemini and without overwriting user edits.
+6. **Landing & 4-tab side-by-side review (`client/`)**: Opens with a centered hero + unified `BriefReady workspace` input card (`Client message`, sample presets, privacy masking preview). After submitting, displays a persistent `CopyBar` verdict and 4 underline tabs beside the sticky `Original message`: **`1. Brief`** (Confirmed, Unclear, Missing, collapsible Excluded, Done-when lines, inline Add point), **`2. Questions`** (priority-ordered questions + add question), **`3. Blocker map`** (ready-now tasks & editable blocker links), and **`4. Checklist`** (tickable ready vs waiting tasks). User edits call `POST /api/recompute` without calling the AI and without overwriting manual edits or custom blocker links.
 7. **Export (`client/src/lib/exportText.js`)**: Copy buttons restore `[EMAIL_N]` and `[PHONE_N]` placeholders back to the real values strictly inside the browser and preserve `"To be confirmed"` phrasing.
 
 ## Core Rules in Plain English
@@ -79,17 +79,17 @@
 - `lib/highlight.js`: Maps quotes (including masked tokens) to safe highlighted spans.
 - `lib/exportText.js`: Plain-text formatter for Brief, Questions, and Everything copies.
 - `lib/pointHelpers.js`: Helper functions for inferring manual point fields and blocker links.
-- `components/Header.jsx`: Slim header with wordmark, tagline, light/dark toggle, and New request action.
+- `components/Header.jsx`: Sticky translucent header with `BriefReady.` wordmark, circular light/dark icon toggle, and `Try it` / `New request` action.
 - `components/RequestInput.jsx`: Textarea with live 4000-character counter and one-click sample request presets.
 - `components/MaskPreview.jsx`: Compact masking preview and required privacy notices before sending.
 - `components/OriginalMessage.jsx`: Sticky/collapsible unmasked message with quote highlighting.
 - `components/AddItemForm.jsx`: Shared 2-field form for adding a task or question.
-- `components/BriefPanel.jsx`: Confirmed, Unclear, Missing, Excluded, Done-when, and inline Add-point form.
-- `components/PointRow.jsx`: Compact row with status marker, quick status dropdown, clickable quote, and expandable Edit panel.
+- `components/BriefPanel.jsx`: Flat editorial sections for Confirmed, Unclear, Missing, collapsible Excluded, Done-when lines, and inline Add-point form.
+- `components/PointRow.jsx`: Compact card row with solid/dashed status badge, quick status dropdown, clickable monospace quote, and expandable Edit panel.
 - `components/ExcludedList.jsx`: Excluded items with "Restore as Unclear".
 - `components/QuestionList.jsx`: Priority-ordered numbered client questions showing blocked tasks.
 - `components/BlockerMap.jsx`: Ready-now work banner and task-to-question dependency table with batched checkbox editing.
 - `components/Checklist.jsx`: Tickable checklist with progress bar split into ready and waiting groups.
-- `components/CopyBar.jsx`: Persistent verdict, summary counts, and Copy Brief/Questions/Everything bar with fallback textarea.
-- `components/Notice.jsx`: Warning, error, and info banners.
-- `styles/tokens.css`, `base.css`, `app.css`: Light/dark design tokens, resets, responsive 360 px layout.
+- `components/CopyBar.jsx`: Persistent verdict, dot-indicator summary counts, and Copy Brief/Questions/Everything bar with fallback textarea.
+- `components/Notice.jsx`: Clean notification banner.
+- `styles/tokens.css`, `base.css`, `app.css`: Warm-stone/obsidian design tokens (`Geist` & `Geist Mono`), light/dark mode, and responsive 360 px layout.

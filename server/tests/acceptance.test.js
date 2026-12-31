@@ -119,6 +119,7 @@ describe('Bakery acceptance test', () => {
 
     expect(result.doneWhen.some((d) => d.includes('Menu page is done when'))).toBe(true);
     expect(result.doneWhen.some((d) => d.includes('Contact page is done when'))).toBe(true);
+    expect(result.doneWhen.some((d) => d.includes('Website for a bakery'))).toBe(false);
     expect(result.doneWhen.some((d) => d.toLowerCase().includes('online ordering'))).toBe(false);
 
     const ready = result.checklist.filter((c) => c.group === 'ready');

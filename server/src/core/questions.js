@@ -18,7 +18,12 @@ export function buildQuestionsAndWork(points, userLinks = null) {
 
   unclearPoints.forEach((p, idx) => {
     const text = buildUnclearQuestion(p);
-    const dedupeKey = `${p.field || 'other'}::${normalizeForMatch(text)}`;
+    const isPageCountConflict =
+      p.contradictionType === 'page_count' ||
+      /single-page site alongside separate pages/i.test(p.reason || '');
+    const dedupeKey = isPageCountConflict
+      ? normalizeForMatch(text)
+      : `${p.field || 'other'}::${normalizeForMatch(text)}`;
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);
 
@@ -27,7 +32,8 @@ export function buildQuestionsAndWork(points, userLinks = null) {
       pointId: p.id,
       field: p.field || 'other',
       text,
-      category: mapFieldToCategory(p.field, p.type),
+      category: isPageCountConflict ? 'scope' : mapFieldToCategory(p.field, p.type),
+      contradictionType: isPageCountConflict ? 'page_count' : p.contradictionType,
       isMissing: false,
       orderIndex: typeof p.messagePos === 'number' ? p.messagePos : idx,
     });
