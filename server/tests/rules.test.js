@@ -654,6 +654,27 @@ describe('7.4–7.8 Uncertainty, AI doubt, contradictions, duplicates, dates', (
     ]);
   });
 
+  it('does not recreate a deleted page when another remaining page shares its quote', () => {
+    const remaining = [
+      {
+        id: 'pt_contact',
+        type: 'deliverable',
+        field: 'pages',
+        text: 'Contact page',
+        quote: 'menu and contact page',
+        label: 'Confirmed',
+        source: 'ai',
+      },
+    ];
+    const recomputed = recomputeBrief({ points: remaining, excluded: [] });
+    expect(recomputed.work.some((w) => w.id === 'page_menu')).toBe(false);
+    expect(recomputed.checklist.some((c) => c.text === 'Menu page')).toBe(false);
+    expect(recomputed.doneWhen.some((d) => d.includes('Menu page'))).toBe(false);
+    expect(recomputed.doneWhen).toEqual([
+      'Contact page is done when it shows [To be confirmed: phone, form or both] and messages reach [To be confirmed].',
+    ]);
+  });
+
   it('handles emoji and Devanagari text without crashing', () => {
     const msg = 'नमस्ते! Website for our bakery 🍰. Menu page chahiye. No blog needed.';
     const { points, excluded } = classifyExtractedPoints(msg, [

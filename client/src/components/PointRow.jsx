@@ -60,22 +60,28 @@ export default function PointRow({
   const isEditedWithQuote = Boolean(point.editedByUser && hasQuotes);
   const isAddedWithoutQuote = point.source === 'user' && !hasQuotes;
 
+  const isMissingUnanswered = point.label === 'Missing' && !hasQuotes;
+  const trimmedDraft = draftText.trim();
+  const missingNeedsAnswer =
+    isMissingUnanswered &&
+    draftLabel === 'Confirmed' &&
+    (!trimmedDraft || trimmedDraft.toLowerCase() === (point.text || '').trim().toLowerCase());
+
   const isQuoteActive = (q) => Array.isArray(activeQuotes) && activeQuotes.includes(q);
 
   function startEdit() {
-    setDraftText(point.text);
-    setDraftLabel(point.label);
+    setDraftText(isMissingUnanswered ? '' : point.text);
+    setDraftLabel(isMissingUnanswered ? 'Confirmed' : point.label);
     setEditing(true);
   }
 
   function saveEdit(e) {
     e.preventDefault();
-    const cleaned = draftText.trim();
-    if (!cleaned) return;
+    if (!trimmedDraft || missingNeedsAnswer) return;
     if (onUpdatePoint) {
-      onUpdatePoint(point.id, { text: cleaned, label: draftLabel });
+      onUpdatePoint(point.id, { text: trimmedDraft, label: draftLabel });
     } else {
-      if (cleaned !== point.text && onUpdateText) onUpdateText(point.id, cleaned);
+      if (trimmedDraft !== point.text && onUpdateText) onUpdateText(point.id, trimmedDraft);
       if (draftLabel !== point.label && onChangeLabel) onChangeLabel(point.id, draftLabel);
     }
     setEditing(false);
@@ -95,6 +101,9 @@ export default function PointRow({
               className="edit-input"
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
+              placeholder={
+                isMissingUnanswered ? `Type the answer for "${point.text}"...` : undefined
+              }
               maxLength={300}
               autoFocus
             />
@@ -112,6 +121,9 @@ export default function PointRow({
               <option value="Missing">Missing</option>
             </select>
           </div>
+          {missingNeedsAnswer && (
+            <p className="point-reason">Type the actual answer before marking this Confirmed.</p>
+          )}
           <div className="point-edit-actions">
             <button
               type="button"
@@ -127,7 +139,7 @@ export default function PointRow({
               <button
                 type="submit"
                 className="btn btn-small btn-primary"
-                disabled={!draftText.trim()}
+                disabled={!trimmedDraft || missingNeedsAnswer}
               >
                 Save
               </button>
@@ -177,7 +189,7 @@ export default function PointRow({
           </div>
 
           <div className="point-controls">
-            {onChangeLabel && (
+            {onChangeLabel && !isMissingUnanswered && (
               <>
                 <label htmlFor={`quick-label-${point.id}`} className="sr-only">
                   Status for {point.text}
@@ -198,9 +210,11 @@ export default function PointRow({
               type="button"
               className="btn btn-small"
               onClick={startEdit}
-              aria-label={`Edit ${point.text}`}
+              aria-label={
+                isMissingUnanswered ? `Add answer for ${point.text}` : `Edit ${point.text}`
+              }
             >
-              Edit
+              {isMissingUnanswered ? 'Add answer' : 'Edit'}
             </button>
           </div>
         </div>

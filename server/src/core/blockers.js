@@ -4,9 +4,20 @@ import { extractConcepts } from './normalize.js';
 
 const EXPLICIT_SHOP_RE = /\b(?:shop|store|ecommerce|e-commerce|dukaan)\b/i;
 
-// Returns canonical page keys referenced by a point, ignoring "shop" when only ordering is mentioned.
+// Returns canonical page keys referenced by point.text (falling back to quote only when text names none).
 export function extractPageKeysFromPoint(point) {
-  const combined = `${point?.text || ''} ${point?.quote || ''}`;
+  const text = point?.text || '';
+  const textConcepts = extractConcepts(text);
+  const textMatches = PAGE_CONCEPTS.filter((pageKey) => {
+    if (!textConcepts.has(pageKey)) return false;
+    if (pageKey === 'shop' && !EXPLICIT_SHOP_RE.test(text)) return false;
+    return true;
+  });
+  if (textMatches.length > 0) {
+    return textMatches;
+  }
+
+  const combined = `${text} ${point?.quote || ''}`;
   const concepts = extractConcepts(combined);
   return PAGE_CONCEPTS.filter((pageKey) => {
     if (!concepts.has(pageKey)) return false;

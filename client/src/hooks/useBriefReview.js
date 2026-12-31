@@ -190,11 +190,22 @@ export function useBriefReview() {
     runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
+  function isUnansweredMissing(point, nextText) {
+    const cleaned = (nextText || '').trim();
+    const hasQuote = Boolean((point.quote || '').trim());
+    if (point.label !== 'Missing' || hasQuote) return false;
+    return !cleaned || cleaned.toLowerCase() === (point.text || '').trim().toLowerCase();
+  }
+
   function updatePoint(pointId, { text, label }) {
     if (!review) return;
     const cleaned = (text || '').trim();
     const nextPoints = review.points.map((p) => {
       if (p.id !== pointId) return p;
+      // Never allow confirming an unanswered Missing prompt without a real user answer.
+      if (label === 'Confirmed' && isUnansweredMissing(p, cleaned)) {
+        return p;
+      }
       const textChanged = hasPointTextChanged(p, cleaned);
       return {
         ...p,
@@ -211,17 +222,22 @@ export function useBriefReview() {
 
   function changePointLabel(pointId, label) {
     if (!review) return;
-    const nextPoints = review.points.map((p) =>
-      p.id === pointId
-        ? {
-            ...p,
-            label,
-            source: 'user',
-            needsReview: false,
-            reason: label === 'Confirmed' ? '' : p.reason,
-          }
-        : p
-    );
+    let blocked = false;
+    const nextPoints = review.points.map((p) => {
+      if (p.id !== pointId) return p;
+      if (label === 'Confirmed' && p.label === 'Missing' && !(p.quote || '').trim()) {
+        blocked = true;
+        return p;
+      }
+      return {
+        ...p,
+        label,
+        source: 'user',
+        needsReview: false,
+        reason: label === 'Confirmed' ? '' : p.reason,
+      };
+    });
+    if (blocked) return;
     runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 

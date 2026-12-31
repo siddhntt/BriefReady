@@ -657,4 +657,47 @@ describe('App UI flow', () => {
     );
     expect(writeText.mock.calls[0][0]).toContain('- Add Instagram link (Added by you)');
   });
+
+  it('requires typing an answer before a Missing item can be marked Confirmed', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? MOCK_REVIEW_RESPONSE
+          : {
+              questions: MOCK_REVIEW_RESPONSE.questions,
+              work: MOCK_REVIEW_RESPONSE.work,
+              checklist: MOCK_REVIEW_RESPONSE.checklist,
+              doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Who writes the website text'));
+
+    // Missing items do not expose a direct quick Confirmed status dropdown
+    expect(
+      screen.queryByLabelText('Status for Who writes the website text')
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add answer for Who writes the website text' })
+    );
+    const input = screen.getByLabelText('Edit requirement text');
+    expect(input.value).toBe('');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: 'Client will provide the website text' } });
+    expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const body = JSON.parse(fetchMock.mock.calls[1][1].body);
+    const answered = body.points.find((p) => p.id === 'missing_text_writer');
+    expect(answered.text).toBe('Client will provide the website text');
+    expect(answered.label).toBe('Confirmed');
+  });
 });
