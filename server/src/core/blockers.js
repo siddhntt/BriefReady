@@ -149,6 +149,19 @@ export function buildDefaultLinks(questionDrafts, workItems, points) {
   }
 
   for (const q of questionDrafts) {
+    const linkedPoint = q.pointId ? points.find((p) => p.id === q.pointId) : null;
+    if (
+      q.contradictionType === 'page_count' ||
+      linkedPoint?.contradictionType === 'page_count' ||
+      /single-page site alongside separate pages/i.test(linkedPoint?.reason || '')
+    ) {
+      addLink(q.id, 'layout_nav');
+      for (const pageWorkId of pageWorkIds) {
+        addLink(q.id, pageWorkId);
+      }
+      continue;
+    }
+
     if (q.field === 'text_writer') {
       // Text writer blocks every content page.
       for (const pageWorkId of pageWorkIds) {

@@ -6,18 +6,23 @@ BriefReady turns one client message about a **website project** (in English or r
 
 Built for freelancers, small studios, and student teams.
 
+## Live Deployment (Round 2)
+
+- **Live App (Vercel):** https://brief-ready-mu-gray.vercel.app
+- **API Server (Render):** https://briefready-api-w5fp.onrender.com (`/api/health`)
+- **Source Code (GitHub):** https://github.com/siddhntt/BriefReady
+
+_(Note: Render's free tier sleeps after inactivity, so the first request after idle may take ~30–60 s while the server wakes up.)_
+
 ## Features (Round 2)
 
+- **Clean landing & input workspace**: Centered editorial hero (`Turn a messy client message into a clear brief.`), one-click **Try it with a sample** action, 3 sample presets (Bakery, Hinglish Cafe, Dental Clinic), and a live 4,000-character counter.
 - **Browser-side privacy masking**: Masks email addresses (`[EMAIL_1]`) and phone numbers (`[PHONE_1]`) before sending text to the server, while leaving prices, years, and dates untouched. The original unmasked message never leaves the browser.
-- **Strict verification rules**: Gemini (`@google/genai`) extracts quoted facts only — it can never mark an item `Confirmed`. Deterministic server rules check whole-word quotes, clauses, English/Hinglish refusals, hedge words, inclusion conditions, vagueness, contradictions, and duplicates.
-- **Missing fields & ordered questions**: Flags only the 7 Round 2 fields (business/purpose, pages, text writer, photos, deadline, design style, and contact method when relevant). Questions are ordered by how many work items they block.
-- **Side-by-side editable workbench**: Sticky original message on the left (collapsible on mobile), spacious **Brief / Questions / Blocker map / Checklist** tabs on the right, persistent verdict & **Copy** bar (`Brief`, `Questions`, `Everything`) at the top, clickable quotes that highlight in the original message, a header **light/dark mode** toggle, sample presets, and live recomputation without calling the AI again.
+- **Strict verification + AI backup**: Gemini (`@google/genai`, `gemini-3.5-flash-lite`) extracts quoted facts only and can never mark an item `Confirmed`; if Gemini fails or hits rate limits, the server tries Groq (`openai/gpt-oss-120b`) before falling back to partial rule-based mode. Deterministic server rules check whole-word quotes, clauses, English/Hinglish refusals, hedge words, inclusion conditions, vagueness, contradictions, and duplicates.
+- **Missing fields & ordered questions**: Flags only the 7 Round 2 fields (business/purpose, pages, text writer, photos, deadline, design style, and contact method when relevant). Questions are ordered by how many work items they block (`deadline` → `scope` → `design`).
+- **Side-by-side 4-tab editable workbench**: Sticky `Original message` on the left (collapsible on mobile), underline tabs **`1. Brief`**, **`2. Questions`**, **`3. Blocker map`**, and **`4. Checklist`** on the right, persistent verdict & **Copy** bar (`Brief`, `Questions`, `Everything`), clickable monospace quotes that highlight in the original message, circular **light/dark mode** toggle, and live `/api/recompute` updates without calling the AI again.
 - **Plain-text copy**: Copies Brief, Questions, or Everything formatted for WhatsApp and email with placeholders restored locally and a fallback selectable box if clipboard access is blocked.
-- **Graceful partial mode**: Starts and works even with no API key or when Gemini fails/times out, using keyword rules and flagging everything found as `Unclear` with a clear notice.
-
-## Screenshot
-
-> **[Screenshot Placeholder]** — Add a desktop screenshot of the side-by-side bakery brief review screen (and an optional 360 px mobile view) under `docs/screenshots/` before final submission.
+- **Graceful partial mode**: Starts and works even with no API key or when both AI providers fail/time out, using keyword rules and flagging everything found as `Unclear` with a clear notice.
 
 ## Folder Structure
 
@@ -54,7 +59,8 @@ Built for freelancers, small studios, and student teams.
 
 - **Node.js** 20 or later (tested with Node 22.20.0)
 - **npm** 10 or later
-- A free **Google Gemini API key** (optional for local testing — without a key, the app still runs in partial rule-based mode)
+- A free **Google Gemini API key** (`GEMINI_API_KEY`, optional — without AI keys, the app still runs in partial rule-based mode)
+- An optional **Groq API key** (`GROQ_API_KEY`, used automatically as backup if Gemini fails or reaches rate limits)
 
 ## Getting a Gemini API Key
 
@@ -139,17 +145,18 @@ npm run eval
      - `ALLOWED_ORIGIN=http://localhost:5173` (temporarily — update in step 4)
      - `MAX_INPUT_CHARS=4000`
      - `RATE_LIMIT_PER_MINUTE=10`
-   - Copy the deployed Render URL (for example `https://briefready-api.onrender.com`).
+   - Copy the deployed Render URL (currently deployed at `https://briefready-api-w5fp.onrender.com`).
 3. **Deploy the client on Vercel**
    - Import the same GitHub repository in Vercel.
    - Set **Root Directory** to `client`.
    - Framework preset: **Vite** (`Build Command: npm run build`, `Output Directory: dist`).
    - Add environment variable on Vercel:
-     - `VITE_API_URL=https://briefready-api.onrender.com` (your Render URL, no trailing slash)
-   - Deploy and copy the Vercel URL (for example `https://briefready.vercel.app`).
+     - `VITE_API_URL=https://briefready-api-w5fp.onrender.com` (your Render URL, no trailing slash)
+   - Deploy and copy the Vercel URL (currently deployed at `https://brief-ready-mu-gray.vercel.app`).
 4. **Update `ALLOWED_ORIGIN` on Render**
-   - Back in Render, set `ALLOWED_ORIGIN` to your exact Vercel URL (`https://briefready.vercel.app`, no trailing slash).
+   - Back in Render, set `ALLOWED_ORIGIN` to your exact Vercel URL (`https://brief-ready-mu-gray.vercel.app`, no trailing slash).
    - Save and let Render redeploy so CORS permits requests from your live frontend.
+   - Verify `<render-url>/api/health` returns `{"status":"ok","aiConfigured":true}` and test a full sample review on the live Vercel site.
    - Note: Render's free tier sleeps after inactivity; BriefReady keeps pasted text safe and shows _"Waking the server, this can take up to a minute"_ with a Retry button.
 
 ## Privacy Notes

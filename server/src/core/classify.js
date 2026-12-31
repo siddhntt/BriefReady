@@ -10,6 +10,7 @@ import { buildQuestionsAndWork } from './questions.js';
 import { buildDoneWhen } from './doneWhen.js';
 import { buildChecklist } from './checklist.js';
 import { fallbackExtract } from './fallbackExtract.js';
+import { extractPageKeysFromPoint } from './blockers.js';
 
 export const PARTIAL_NOTICE =
   'The AI was unavailable. This is a partial, rule-based review. Check the original message.';
@@ -51,6 +52,10 @@ const CONTRADICTION_CONCEPTS = new Set([
 
 const EXPLICIT_WEBSITE_REFUSAL_RE =
   /\b(?:no|not|without)\s+(?:a\s+|any\s+)?(?:website|web\s+site|site)\b|\b(?:website|site)\s+(?:nahi|nhi)(?:\s+chahiye)?\b/i;
+
+const SINGLE_PAGE_RE = /\b(?:single[- ]page|one[- ]page|one[- ]pager|1[- ]page)\b/i;
+const MULTI_PAGE_WORD_RE = /\b(?:pages|separate)\b/i;
+const PAGE_WORD_RE = /\b(?:page|pages|separate)\b/i;
 
 function hasWholeWordPhrase(messageNorm, phrases) {
   return phrases.some((phrase) => {
@@ -279,6 +284,62 @@ function resolveContradictions(points, excluded) {
   return { points: updatedPoints, excluded: remainingExcluded };
 }
 
+function resolvePageStructureContradictions(points) {
+  const singlePageIndices = [];
+  const multiPageIndices = [];
+  const explicitPageKeys = new Set();
+  const explicitPagePointIndices = [];
+
+  points.forEach((p, idx) => {
+    const combined = `${p.text || ''} ${p.quote || ''}`;
+    if (SINGLE_PAGE_RE.test(combined)) {
+      singlePageIndices.push(idx);
+    }
+
+    const keys = extractPageKeysFromPoint(p);
+    const hasMultiPageCue = keys.length >= 2 && MULTI_PAGE_WORD_RE.test(combined);
+    const isExplicitPagePoint =
+      p.field === 'pages' ||
+      (p.type === 'deliverable' && keys.length > 0 && PAGE_WORD_RE.test(combined));
+
+    if (hasMultiPageCue) {
+      multiPageIndices.push(idx);
+    }
+    if (isExplicitPagePoint) {
+      explicitPagePointIndices.push(idx);
+      for (const k of keys) explicitPageKeys.add(k);
+    }
+  });
+
+  if (singlePageIndices.length === 0) return points;
+
+  const hasSeparateMultiPages =
+    multiPageIndices.length > 0 ||
+    explicitPageKeys.size >= 2 ||
+    explicitPagePointIndices.length >= 2;
+  if (!hasSeparateMultiPages) return points;
+
+  const affected = new Set([
+    ...singlePageIndices,
+    ...multiPageIndices,
+    ...explicitPagePointIndices,
+  ]);
+  const reason = 'Conflicting scope: message asks for a single-page site alongside separate pages.';
+
+  return points.map((p, idx) =>
+    affected.has(idx)
+      ? {
+          ...p,
+          label: 'Unclear',
+          needsReview: true,
+          contradiction: true,
+          contradictionType: 'page_count',
+          reason,
+        }
+      : p
+  );
+}
+
 function getMergeKey(point) {
   const normText = normalizeForMatch(point.text);
   const concepts = [...extractConcepts(point.text)].sort();
@@ -314,6 +375,7 @@ function mergeDuplicates(points) {
       label: cautiousLabel,
       needsReview: Boolean(prev.needsReview || p.needsReview),
       contradiction: Boolean(prev.contradiction || p.contradiction),
+      contradictionType: prev.contradictionType || p.contradictionType,
       reason: cautiousLabel === 'Unclear' ? prev.reason || p.reason : '',
       vagueWord: prev.vagueWord || p.vagueWord || null,
       quotes: combinedQuotes,
@@ -343,7 +405,8 @@ export function classifyExtractedPoints(rawText, rawPoints = [], source = 'ai') 
   }
 
   const afterContradictions = resolveContradictions(positiveCandidates, excludedCandidates);
-  const dedupedPoints = mergeDuplicates(afterContradictions.points).sort(
+  const afterStructureChecks = resolvePageStructureContradictions(afterContradictions.points);
+  const dedupedPoints = mergeDuplicates(afterStructureChecks).sort(
     (a, b) => (a.messagePos ?? 0) - (b.messagePos ?? 0)
   );
 
@@ -370,6 +433,7 @@ export function classifyExtractedPoints(rawText, rawPoints = [], source = 'ai') 
     needsReview: Boolean(p.needsReview),
     reason: p.reason || '',
     contradiction: Boolean(p.contradiction),
+    ...(p.contradictionType ? { contradictionType: p.contradictionType } : {}),
     vagueWord: p.vagueWord || undefined,
     messagePos: p.messagePos,
   }));
