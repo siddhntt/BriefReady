@@ -58,3 +58,11 @@ export function requestReview(maskedText, signal) {
 export function requestRecompute({ points, excluded, links }, signal) {
   return postJson('/api/recompute', { points, excluded, links }, signal);
 }
+
+export async function warmServer(signal) {
+  try {
+    await fetch(`${API_BASE}/api/health`, { method: 'GET', signal });
+  } catch {
+    // Silent best-effort pre-warm; never surface background failures to the user.
+  }
+}

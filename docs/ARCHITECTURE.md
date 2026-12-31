@@ -73,8 +73,8 @@
 - `main.jsx`: Mounts React app and CSS stylesheets.
 - `App.jsx`: Coordinates the start screen and spacious 4-tab review workbench (`Brief`, `Questions`, `Blocker map`, `Checklist`).
 - `hooks/useTheme.js`: Light/dark mode toggle synced with `data-theme` (saves only theme choice).
-- `hooks/useBriefReview.js`: Masking, review API calls, stale-response guards, edits, and recompute.
-- `api/reviewApi.js`: `fetch` wrapper for `/api/review` and `/api/recompute` with timeout handling.
+- `hooks/useBriefReview.js`: Masking, silent `/api/health` pre-warm, review API calls, stale-response guards, edits, and recompute.
+- `api/reviewApi.js`: `fetch` wrapper for `/api/health`, `/api/review`, and `/api/recompute` with timeout handling.
 - `lib/mask.js`: Client-side email/phone masker and local placeholder restorer.
 - `lib/highlight.js`: Maps quotes (including masked tokens) to safe highlighted spans.
 - `lib/exportText.js`: Plain-text formatter for Brief, Questions, and Everything copies.

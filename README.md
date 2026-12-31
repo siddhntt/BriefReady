@@ -197,5 +197,5 @@ npm run eval
 
 ## AI Use
 
-- **Runtime extraction:** BriefReady uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) as the primary requirement extractor and Groq (`openai/gpt-oss-120b`) as an automatic backup when Gemini fails or hits rate limits, with deterministic JavaScript rules verifying every quote and certainty label.
-- **Development assistance:** AI coding and writing assistants (Google Antigravity / Gemini, Claude, and ChatGPT) were used during proposal drafting, refactoring, UI iteration, and test generation. The team reviewed, tested, and takes full responsibility for all code and documentation.
+- **Runtime AI:** Uses Google Gemini (`gemini-3.5-flash-lite`) with a Groq (`openai/gpt-oss-120b`) backup only to extract quoted requirements; all quote checks, certainty rules, blocker logic, templates, masking, and UI are handled by our code.
+- **Development assistance:** We used an AI coding assistant (Google Antigravity / Gemini) for drafting docs, refactoring, and test checks, matching our Round 1 disclosure. The team designed the system, wrote and verified the core rules and tests, and takes full responsibility for the project.

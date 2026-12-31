@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BAKERY_EXAMPLE, MAX_INPUT_CHARS } from '../components/RequestInput.jsx';
 import { maskSensitive } from '../lib/mask.js';
 import { extractLinksFromQuestions, inferPointField } from '../lib/pointHelpers.js';
-import { requestRecompute, requestReview } from '../api/reviewApi.js';
+import { requestRecompute, requestReview, warmServer } from '../api/reviewApi.js';
 
 export function useBriefReview() {
   const [rawText, setRawText] = useState('');
@@ -38,7 +38,12 @@ export function useBriefReview() {
   }, [review]);
 
   useEffect(() => {
+    const controller = import.meta.env.MODE === 'test' ? null : new AbortController();
+    if (controller) {
+      warmServer(controller.signal);
+    }
     return () => {
+      controller?.abort();
       if (reviewAbortRef.current) reviewAbortRef.current.abort();
       if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
     };

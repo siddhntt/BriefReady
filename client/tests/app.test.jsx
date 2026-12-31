@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../src/App.jsx';
+import { warmServer } from '../src/api/reviewApi.js';
 
 afterEach(() => {
   cleanup();
@@ -575,5 +576,18 @@ describe('App UI flow', () => {
     expect(writeText.mock.calls[1][0]).toContain('[EMAIL_1]');
     expect(writeText.mock.calls[1][0]).not.toContain('98765-43210');
     expect(writeText.mock.calls[1][0]).not.toContain('owner@cafe.in');
+  });
+
+  it('warmServer pings /api/health quietly and ignores network failures', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+      ok: true,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(warmServer()).resolves.toBeUndefined();
+    await expect(warmServer()).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/health$/);
   });
 });
