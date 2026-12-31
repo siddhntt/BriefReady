@@ -248,7 +248,7 @@ export default function App() {
             {brief.recomputeError && <Notice tone="error" message={brief.recomputeError} />}
 
             <CopyBar
-              briefData={review}
+              briefData={brief.review}
               maskMap={brief.masked.map}
               verdictText={verdictText}
               summary={summaryCounts}

@@ -553,5 +553,27 @@ describe('App UI flow', () => {
     expect(sentBody.maskedText).toContain('[EMAIL_1]');
     expect(sentBody.maskedText).not.toContain('98765-43210');
     expect(sentBody.maskedText).not.toContain('owner@cafe.in');
+
+    // Copying restores contact details by default, or keeps them masked when toggled on
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Brief' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toContain('98765-43210');
+    expect(writeText.mock.calls[0][0]).not.toContain('[PHONE_1]');
+
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /keep emails & phones masked when copying/i })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Brief' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText.mock.calls[1][0]).toContain('[PHONE_1]');
+    expect(writeText.mock.calls[1][0]).toContain('[EMAIL_1]');
+    expect(writeText.mock.calls[1][0]).not.toContain('98765-43210');
+    expect(writeText.mock.calls[1][0]).not.toContain('owner@cafe.in');
   });
 });

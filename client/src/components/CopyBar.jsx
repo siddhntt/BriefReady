@@ -1,6 +1,7 @@
 // Persistent verdict bar with colored summary chips and plain-text copy controls.
 import { useEffect, useRef, useState } from 'react';
 import { formatBriefText, formatEverythingText, formatQuestionsText } from '../lib/exportText.js';
+import { maskSensitive } from '../lib/mask.js';
 
 function CopyIcon() {
   return (
@@ -24,8 +25,12 @@ function CopyIcon() {
 export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [fallbackText, setFallbackText] = useState('');
+  const [fallbackKind, setFallbackKind] = useState(null);
+  const [keepMasked, setKeepMasked] = useState(false);
   const fallbackRef = useRef(null);
   const prevBriefRef = useRef(briefData);
+
+  const hasMaskedItems = Boolean(maskMap && Object.keys(maskMap).length > 0);
 
   // Clear stale copied status or manual-copy text whenever the brief actually changes.
   useEffect(() => {
@@ -33,6 +38,7 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
     prevBriefRef.current = briefData;
     setStatusMessage('');
     setFallbackText('');
+    setFallbackKind(null);
   }, [briefData]);
 
   useEffect(() => {
@@ -42,11 +48,25 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
     }
   }, [fallbackText]);
 
-  async function handleCopy(kind) {
+  function buildCopyOutput(kind, maskedMode) {
+    const effectiveMap = maskedMode ? {} : maskMap;
     let output = '';
-    if (kind === 'brief') output = formatBriefText(briefData, maskMap);
-    else if (kind === 'questions') output = formatQuestionsText(briefData, maskMap);
-    else output = formatEverythingText(briefData, maskMap);
+    if (kind === 'brief') output = formatBriefText(briefData, effectiveMap);
+    else if (kind === 'questions') output = formatQuestionsText(briefData, effectiveMap);
+    else output = formatEverythingText(briefData, effectiveMap);
+    return maskedMode ? maskSensitive(output).maskedText : output;
+  }
+
+  function handleToggleMasked(nextMasked) {
+    setKeepMasked(nextMasked);
+    setStatusMessage('');
+    if (fallbackText && fallbackKind) {
+      setFallbackText(buildCopyOutput(fallbackKind, nextMasked));
+    }
+  }
+
+  async function handleCopy(kind) {
+    const output = buildCopyOutput(kind, keepMasked);
 
     setStatusMessage('');
 
@@ -56,6 +76,7 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
       }
       await navigator.clipboard.writeText(output);
       setFallbackText('');
+      setFallbackKind(null);
       setStatusMessage(
         kind === 'brief'
           ? 'Brief copied.'
@@ -65,6 +86,7 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
       );
     } catch {
       setFallbackText(output);
+      setFallbackKind(kind);
       setStatusMessage('Clipboard blocked — copy the selected text below.');
     }
   }
@@ -103,6 +125,16 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
               </span>
             )}
           </div>
+          {hasMaskedItems && (
+            <label className="copy-mask-toggle">
+              <input
+                type="checkbox"
+                checked={keepMasked}
+                onChange={(e) => handleToggleMasked(e.target.checked)}
+              />
+              <span>Keep emails &amp; phones masked when copying</span>
+            </label>
+          )}
         </div>
       </div>
 
@@ -112,7 +144,14 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
             <label htmlFor="clipboard-fallback-text" className="input-label">
               Copy manually (Ctrl+C / Cmd+C)
             </label>
-            <button type="button" className="btn btn-small" onClick={() => setFallbackText('')}>
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => {
+                setFallbackText('');
+                setFallbackKind(null);
+              }}
+            >
               Close
             </button>
           </div>

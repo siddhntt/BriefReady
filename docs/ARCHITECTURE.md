@@ -90,6 +90,6 @@
 - `components/QuestionList.jsx`: Priority-ordered numbered client questions showing blocked tasks.
 - `components/BlockerMap.jsx`: Ready-now work banner and task-to-question dependency table with batched checkbox editing.
 - `components/Checklist.jsx`: Tickable checklist with progress bar split into ready and waiting groups.
-- `components/CopyBar.jsx`: Persistent verdict, dot-indicator summary counts, and Copy Brief/Questions/Everything bar with fallback textarea.
+- `components/CopyBar.jsx`: Persistent verdict, dot-indicator summary counts, Copy Brief/Questions/Everything bar with optional masked-copy toggle, and fallback textarea.
 - `components/Notice.jsx`: Clean notification banner.
 - `styles/tokens.css`, `base.css`, `app.css`: Warm-stone/obsidian design tokens (`Geist` & `Geist Mono`), light/dark mode, and responsive 360 px layout.
