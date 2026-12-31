@@ -1,9 +1,14 @@
 // Plain English templates for client questions and "Done when" acceptance lines.
 export const PAGE_DONE_WHEN_TEMPLATES = {
-  contact: ({ contactMethod }) =>
-    contactMethod
-      ? `Contact page is done when it shows ${contactMethod} and messages reach [To be confirmed].`
-      : 'Contact page is done when it shows [To be confirmed: phone, form or both] and messages reach [To be confirmed].',
+  contact: ({ contactMethod }) => {
+    const cleanedMethod = (contactMethod || '')
+      .trim()
+      .replace(/[.,;:!?]+$/, '')
+      .trim();
+    return cleanedMethod
+      ? `Contact page is done when it shows ${cleanedMethod} and messages reach [To be confirmed].`
+      : 'Contact page is done when it shows [To be confirmed: phone, form or both] and messages reach [To be confirmed].';
+  },
   menu: () => 'Menu page is done when it displays [To be confirmed: what the menu lists].',
   home: () =>
     'Home page is done when it introduces the business and links to [To be confirmed: primary pages or action].',

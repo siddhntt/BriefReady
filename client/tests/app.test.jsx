@@ -493,4 +493,65 @@ describe('App UI flow', () => {
       ])
     );
   });
+
+  it('restores email/phone placeholders for clean on-screen display while sending masked text', async () => {
+    const maskedReview = {
+      mode: 'full',
+      notice: '',
+      points: [
+        {
+          id: 'pt_contact',
+          type: 'deliverable',
+          field: 'pages',
+          text: 'Contact via [PHONE_1] or [EMAIL_1]',
+          quote: 'Call [PHONE_1] or mail [EMAIL_1].',
+          quotes: ['Call [PHONE_1] or mail [EMAIL_1].'],
+          label: 'Confirmed',
+          source: 'ai',
+          needsReview: false,
+          reason: '',
+        },
+      ],
+      excluded: [],
+      questions: [
+        {
+          id: 'q_1',
+          pointId: 'pt_contact',
+          text: 'Should [PHONE_1] or [EMAIL_1] receive inquiries?',
+          category: 'scope',
+          blocks: [],
+        },
+      ],
+      work: [{ id: 'page_contact', title: 'Contact page', canStart: true }],
+      checklist: [
+        { id: 'chk_contact', workId: 'page_contact', text: 'Contact page', group: 'ready' },
+      ],
+      doneWhen: [
+        'Contact page is done when it shows Call [PHONE_1] or mail [EMAIL_1] and messages reach [To be confirmed].',
+      ],
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => maskedReview,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cafe (Hinglish + phone + refusals)' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+
+    await waitFor(() => screen.getByText('Contact via 98765-43210 or owner@cafe.in'));
+    expect(
+      screen.getAllByText(/Call 98765-43210 or mail owner@cafe\.in/).length
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/\[PHONE_1\]/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\[EMAIL_1\]/)).not.toBeInTheDocument();
+
+    const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sentBody.maskedText).toContain('[PHONE_1]');
+    expect(sentBody.maskedText).toContain('[EMAIL_1]');
+    expect(sentBody.maskedText).not.toContain('98765-43210');
+    expect(sentBody.maskedText).not.toContain('owner@cafe.in');
+  });
 });

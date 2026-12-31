@@ -632,6 +632,26 @@ describe('7.4–7.8 Uncertainty, AI doubt, contradictions, duplicates, dates', (
       'Website for a bakery is done when [To be confirmed: pages, content, and launch details].',
     ]);
     expect(businessOnly[0]).not.toMatch(/:\s*To be confirmed$/);
+
+    const contactDone = buildDoneWhen([
+      {
+        type: 'deliverable',
+        field: 'pages',
+        text: 'Contact page',
+        quote: 'contact page',
+        label: 'Confirmed',
+      },
+      {
+        type: 'responsibility',
+        field: 'contact_method',
+        text: 'Contact via Call [PHONE_1] or mail [EMAIL_1].',
+        quote: 'Call [PHONE_1] or mail [EMAIL_1].',
+        label: 'Confirmed',
+      },
+    ]);
+    expect(contactDone).toEqual([
+      'Contact page is done when it shows Call [PHONE_1] or mail [EMAIL_1] and messages reach [To be confirmed].',
+    ]);
   });
 
   it('handles emoji and Devanagari text without crashing', () => {

@@ -98,3 +98,41 @@ export function restorePlaceholders(text, map = {}) {
     Object.prototype.hasOwnProperty.call(map, token) ? map[token] : token
   );
 }
+
+export function restoreReviewForDisplay(review, map = {}) {
+  if (!review) return null;
+  if (!map || Object.keys(map).length === 0) return review;
+
+  const restore = (value) => restorePlaceholders(value, map);
+
+  return {
+    ...review,
+    points: (review.points || []).map((p) => ({
+      ...p,
+      text: restore(p.text),
+      quote: restore(p.quote),
+      quotes: Array.isArray(p.quotes) ? p.quotes.map(restore) : p.quotes,
+      reason: restore(p.reason),
+    })),
+    excluded: (review.excluded || []).map((ex) => ({
+      ...ex,
+      text: restore(ex.text),
+      quote: restore(ex.quote),
+      reason: restore(ex.reason),
+    })),
+    questions: (review.questions || []).map((q) => ({
+      ...q,
+      text: restore(q.text),
+    })),
+    work: (review.work || []).map((w) => ({
+      ...w,
+      title: restore(w.title),
+    })),
+    checklist: (review.checklist || []).map((item) => ({
+      ...item,
+      text: restore(item.text),
+      blockedBy: Array.isArray(item.blockedBy) ? item.blockedBy.map(restore) : item.blockedBy,
+    })),
+    doneWhen: (review.doneWhen || []).map(restore),
+  };
+}

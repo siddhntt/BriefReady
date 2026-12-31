@@ -71,5 +71,5 @@ Measured via `npm run eval` across the 30 English/Hinglish requests in `server/t
 - **Done:** Groq backup client implemented (`server/src/ai/groqClient.js` + `aiClient.js` + `aiHelpers.js`) and tested when Gemini fails or hits rate limits.
 - **Done:** Built spacious 4-tab workbench (`1. Brief`, `2. Questions`, `3. Blocker map`, `4. Checklist`) with sample presets, persistent verdict & Copy bar, light/dark theme (`useTheme.js`), and hardened cross-clause/negation checks (`classify.js`, `refusal.js`).
 - **Remaining:**
-  1. **Round 2 submission PDF:** Export updated project PDF listing completed features, implementation details, changes from Round 1 (e.g., Groq backup and 4-tab workbench), and 3 major Round 3 improvements.
-  2. **Round 3 user trials:** Test with at least 5 users and record results and known limits.
+  1. **Round 2 submission (closes Thu 1 Jan, 10:00 AM IST):** Export updated project PDF listing completed features, implementation details, changes from Round 1 (e.g., Groq backup and 4-tab workbench), and 3 major Round 3 improvements.
+  2. **Round 3 user trials (4–7 Jan):** Test with at least 5 users and record results and known limits.

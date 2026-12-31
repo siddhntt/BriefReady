@@ -1,5 +1,5 @@
 // Root component: crisp start screen and spacious 4-tab review workbench.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Header, { BrandMark } from './components/Header.jsx';
 import RequestInput, { BAKERY_EXAMPLE, MAX_INPUT_CHARS } from './components/RequestInput.jsx';
 import MaskPreview from './components/MaskPreview.jsx';
@@ -12,6 +12,7 @@ import CopyBar from './components/CopyBar.jsx';
 import Notice from './components/Notice.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import { useBriefReview } from './hooks/useBriefReview.js';
+import { restoreReviewForDisplay } from './lib/mask.js';
 
 export default function App() {
   const { isDark, toggleTheme } = useTheme();
@@ -53,7 +54,10 @@ export default function App() {
     input?.focus?.({ preventScroll: true });
   }
 
-  const review = brief.review;
+  const review = useMemo(
+    () => restoreReviewForDisplay(brief.review, brief.masked.map),
+    [brief.review, brief.masked.map]
+  );
   const confirmedCount = review ? review.points.filter((p) => p.label === 'Confirmed').length : 0;
   const unclearCount = review ? review.points.filter((p) => p.label === 'Unclear').length : 0;
   const missingCount = review ? review.points.filter((p) => p.label === 'Missing').length : 0;

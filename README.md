@@ -24,6 +24,12 @@ _(Note: Render's free tier sleeps after inactivity, so the first request after i
 - **Plain-text copy**: Copies Brief, Questions, or Everything formatted for WhatsApp and email with placeholders restored locally and a fallback selectable box if clipboard access is blocked.
 - **Graceful partial mode**: Starts and works even with no API key or when both AI providers fail/time out, using keyword rules and flagging everything found as `Unclear` with a clear notice.
 
+## Screenshots
+
+| Desktop Review Workbench (`1280px`)                                                | Mobile View (`390px`)                                                            |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| ![BriefReady bakery review screen on desktop](docs/screenshots/desktop-bakery.png) | ![BriefReady bakery review screen on mobile](docs/screenshots/mobile-bakery.png) |
+
 ## Folder Structure
 
 ```
@@ -191,4 +197,5 @@ npm run eval
 
 ## AI Use
 
-AI tools were used to help build this project and the team reviews and is responsible for it.
+- **Runtime extraction:** BriefReady uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) as the primary requirement extractor and Groq (`openai/gpt-oss-120b`) as an automatic backup when Gemini fails or hits rate limits, with deterministic JavaScript rules verifying every quote and certainty label.
+- **Development assistance:** AI coding and writing assistants (Google Antigravity / Gemini, Claude, and ChatGPT) were used during proposal drafting, refactoring, UI iteration, and test generation. The team reviewed, tested, and takes full responsibility for all code and documentation.
