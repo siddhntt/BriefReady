@@ -5,6 +5,17 @@ function restore(text, map) {
   return restorePlaceholders(text || '', map);
 }
 
+function formatPointExportLine(point, maskMap) {
+  const text = restore(point.text, maskMap);
+  if (point.editedByUser && point.quote) {
+    return `- ${text} (Edited by you; original client quote: "${restore(point.quote, maskMap)}")`;
+  }
+  if (point.quote) {
+    return `- ${text} ("${restore(point.quote, maskMap)}")`;
+  }
+  return `- ${text} (Added by you)`;
+}
+
 export function formatBriefText(
   { points = [], excluded = [], work = [], doneWhen = [] },
   maskMap = {}
@@ -20,20 +31,14 @@ export function formatBriefText(
   if (confirmed.length === 0) {
     lines.push('- None yet (To be confirmed)');
   } else {
-    confirmed.forEach((p) => {
-      const q = p.quote ? ` ("${restore(p.quote, maskMap)}")` : ' (Added by you)';
-      lines.push(`- ${restore(p.text, maskMap)}${q}`);
-    });
+    confirmed.forEach((p) => lines.push(formatPointExportLine(p, maskMap)));
   }
 
   lines.push('', 'UNCLEAR (To be confirmed)');
   if (unclear.length === 0) {
     lines.push('- None');
   } else {
-    unclear.forEach((p) => {
-      const q = p.quote ? ` ("${restore(p.quote, maskMap)}")` : ' (Added by you)';
-      lines.push(`- ${restore(p.text, maskMap)}${q}`);
-    });
+    unclear.forEach((p) => lines.push(formatPointExportLine(p, maskMap)));
   }
 
   lines.push('', 'MISSING (To be confirmed)');

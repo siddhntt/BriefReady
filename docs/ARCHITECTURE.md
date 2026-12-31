@@ -85,7 +85,7 @@
 - `components/OriginalMessage.jsx`: Sticky/collapsible unmasked message with quote highlighting.
 - `components/AddItemForm.jsx`: Shared 2-field form for adding a task or question.
 - `components/BriefPanel.jsx`: Flat editorial sections for Confirmed, Unclear, Missing, collapsible Excluded, Done-when lines, and inline Add-point form.
-- `components/PointRow.jsx`: Compact card row with solid/dashed status badge, quick status dropdown, clickable monospace quote, and expandable Edit panel.
+- `components/PointRow.jsx`: Compact card row with solid/dashed status badge, `Edited by you` / `Added by you` provenance tags, quick status dropdown, clickable monospace quote (`Client wrote:` or `Original client quote:`), and expandable Edit panel.
 - `components/ExcludedList.jsx`: Excluded items with "Restore as Unclear".
 - `components/QuestionList.jsx`: Priority-ordered numbered client questions showing blocked tasks.
 - `components/BlockerMap.jsx`: Ready-now work banner and task-to-question dependency table with batched checkbox editing.

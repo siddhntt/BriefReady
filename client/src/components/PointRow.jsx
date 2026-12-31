@@ -56,6 +56,9 @@ export default function PointRow({
       : point.quote
         ? [point.quote]
         : [];
+  const hasQuotes = quoteList.length > 0;
+  const isEditedWithQuote = Boolean(point.editedByUser && hasQuotes);
+  const isAddedWithoutQuote = point.source === 'user' && !hasQuotes;
 
   const isQuoteActive = (q) => Array.isArray(activeQuotes) && activeQuotes.includes(q);
 
@@ -138,12 +141,16 @@ export default function PointRow({
               <StatusBadge label={point.label} />
               <span className="point-text">{point.text}</span>
               <span className="point-type-tag">{formatPointType(point.type)}</span>
+              {isEditedWithQuote && <span className="provenance-tag">Edited by you</span>}
+              {isAddedWithoutQuote && <span className="provenance-tag">Added by you</span>}
               {point.needsReview && <span className="needs-review-tag">Needs review</span>}
             </div>
 
-            {quoteList.length > 0 && (
+            {hasQuotes && (
               <div className="point-meta">
-                <span className="meta-label">Client wrote:</span>
+                <span className="meta-label">
+                  {isEditedWithQuote ? 'Original client quote:' : 'Client wrote:'}
+                </span>
                 {quoteList.map((q, idx) => (
                   <button
                     key={`${point.id}-q-${idx}`}

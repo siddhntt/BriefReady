@@ -590,4 +590,71 @@ describe('App UI flow', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/health$/);
   });
+
+  it('distinguishes edited and manually added points from unedited client quotes', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? MOCK_REVIEW_RESPONSE
+          : {
+              questions: MOCK_REVIEW_RESPONSE.questions,
+              work: MOCK_REVIEW_RESPONSE.work,
+              checklist: MOCK_REVIEW_RESPONSE.checklist,
+              doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Website for a bakery'));
+
+    // Label-only dropdown change keeps "Client wrote:" without "Edited by you"
+    fireEvent.change(screen.getByLabelText('Status for Online ordering'), {
+      target: { value: 'Confirmed' },
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Edited by you')).not.toBeInTheDocument();
+
+    // Text edit marks "Edited by you" and relabels the preserved quote
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Website for a bakery' }));
+    fireEvent.change(screen.getByLabelText('Edit requirement text'), {
+      target: { value: 'Website for a bakery with downloadable PDF' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+
+    expect(screen.getByText('Edited by you')).toBeInTheDocument();
+    expect(screen.getByText('Original client quote:')).toBeInTheDocument();
+
+    // Quote click still highlights the original words in Original message
+    fireEvent.click(screen.getByRole('button', { name: /website for our bakery/i }));
+    expect(document.querySelector('mark.quote-highlight')?.textContent).toBe(
+      'website for our bakery'
+    );
+
+    // Manually added point shows "Added by you"
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a point' }));
+    fireEvent.change(screen.getByLabelText('New point text'), {
+      target: { value: 'Add Instagram link' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    expect(screen.getByText('Added by you')).toBeInTheDocument();
+
+    // Copied text carries the provenance distinction too
+    fireEvent.click(screen.getByRole('button', { name: 'Brief' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toContain(
+      '- Website for a bakery with downloadable PDF (Edited by you; original client quote: "website for our bakery")'
+    );
+    expect(writeText.mock.calls[0][0]).toContain('- Add Instagram link (Added by you)');
+  });
 });

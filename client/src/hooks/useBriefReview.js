@@ -1,7 +1,7 @@
 // Custom hook managing BriefReady request masking, review API calls, edits, and recomputation.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BAKERY_EXAMPLE, MAX_INPUT_CHARS } from '../components/RequestInput.jsx';
-import { maskSensitive } from '../lib/mask.js';
+import { maskSensitive, restorePlaceholders } from '../lib/mask.js';
 import { extractLinksFromQuestions, inferPointField } from '../lib/pointHelpers.js';
 import { requestRecompute, requestReview, warmServer } from '../api/reviewApi.js';
 
@@ -167,28 +167,45 @@ export function useBriefReview() {
     return hasCustomLinks ? extractLinksFromQuestions(review?.questions) : null;
   }
 
+  function hasPointTextChanged(point, nextText) {
+    const cleaned = (nextText || '').trim();
+    const rawPrev = (point.text || '').trim();
+    const restoredPrev = restorePlaceholders(rawPrev, masked.map).trim();
+    return cleaned !== rawPrev && cleaned !== restoredPrev;
+  }
+
   function updatePointText(pointId, text) {
     if (!review) return;
-    const nextPoints = review.points.map((p) =>
-      p.id === pointId ? { ...p, text, source: 'user' } : p
-    );
+    const cleaned = (text || '').trim();
+    const nextPoints = review.points.map((p) => {
+      if (p.id !== pointId) return p;
+      const textChanged = hasPointTextChanged(p, cleaned);
+      return {
+        ...p,
+        text: textChanged ? cleaned : p.text,
+        source: 'user',
+        ...(p.editedByUser || textChanged ? { editedByUser: true } : {}),
+      };
+    });
     runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 
   function updatePoint(pointId, { text, label }) {
     if (!review) return;
-    const nextPoints = review.points.map((p) =>
-      p.id === pointId
-        ? {
-            ...p,
-            text,
-            label,
-            source: 'user',
-            needsReview: false,
-            reason: label === 'Confirmed' ? '' : p.reason,
-          }
-        : p
-    );
+    const cleaned = (text || '').trim();
+    const nextPoints = review.points.map((p) => {
+      if (p.id !== pointId) return p;
+      const textChanged = hasPointTextChanged(p, cleaned);
+      return {
+        ...p,
+        text: textChanged ? cleaned : p.text,
+        label,
+        source: 'user',
+        needsReview: false,
+        reason: label === 'Confirmed' ? '' : p.reason,
+        ...(p.editedByUser || textChanged ? { editedByUser: true } : {}),
+      };
+    });
     runRecompute(nextPoints, review.excluded, getPreservedLinks());
   }
 

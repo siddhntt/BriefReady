@@ -39,4 +39,31 @@ describe('exportText', () => {
     expect(all).toContain('QUESTIONS FOR THE CLIENT');
     expect(all).toContain('CHECKLIST');
   });
+
+  it('marks edited points separately from their original client quote', () => {
+    const editedBrief = {
+      ...sampleBrief,
+      points: [
+        {
+          id: '1',
+          label: 'Confirmed',
+          text: 'Menu page with downloadable PDF',
+          quote: 'menu page',
+          editedByUser: true,
+        },
+        {
+          id: '2',
+          label: 'Confirmed',
+          text: 'Add Instagram link',
+          quote: '',
+          source: 'user',
+        },
+      ],
+    };
+    const text = formatBriefText(editedBrief, {});
+    expect(text).toContain(
+      '- Menu page with downloadable PDF (Edited by you; original client quote: "menu page")'
+    );
+    expect(text).toContain('- Add Instagram link (Added by you)');
+  });
 });
