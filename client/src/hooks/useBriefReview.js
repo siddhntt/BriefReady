@@ -13,6 +13,7 @@ export function useBriefReview() {
   const [errorState, setErrorState] = useState(null);
 
   const [review, setReview] = useState(null);
+  const [extraMaskMap, setExtraMaskMap] = useState({});
   const [checkedIds, setCheckedIds] = useState({});
   const [recomputing, setRecomputing] = useState(false);
   const [recomputeError, setRecomputeError] = useState('');
@@ -24,6 +25,7 @@ export function useBriefReview() {
   const slowTimerRef = useRef(null);
 
   const masked = useMemo(() => maskSensitive(rawText), [rawText]);
+  const maskMap = useMemo(() => ({ ...masked.map, ...extraMaskMap }), [masked.map, extraMaskMap]);
 
   // Warn before reloading/closing the tab when a review exists in memory.
   useEffect(() => {
@@ -105,6 +107,7 @@ export function useBriefReview() {
         checklist: data.checklist || [],
         doneWhen: data.doneWhen || [],
       });
+      setExtraMaskMap({});
       setCheckedIds({});
       setRecomputeError('');
       setHasCustomLinks(false);
@@ -127,6 +130,39 @@ export function useBriefReview() {
     }
   }
 
+  function maskPayloadBeforeSend(nextPoints, nextExcluded) {
+    let workingMap = { ...maskMap };
+    const additions = {};
+
+    const maskField = (value) => {
+      if (typeof value !== 'string' || !value) return value;
+      const res = maskSensitive(value, workingMap);
+      if (Object.keys(res.mapAdditions).length > 0) {
+        workingMap = res.map;
+        Object.assign(additions, res.mapAdditions);
+      }
+      return res.maskedText;
+    };
+
+    const safePoints = nextPoints.map((p) => ({
+      ...p,
+      text: maskField(p.text),
+      quote: maskField(p.quote),
+      quotes: Array.isArray(p.quotes) ? p.quotes.map(maskField) : p.quotes,
+      reason: maskField(p.reason),
+      ...(p.questionText ? { questionText: maskField(p.questionText) } : {}),
+    }));
+
+    const safeExcluded = nextExcluded.map((ex) => ({
+      ...ex,
+      text: maskField(ex.text),
+      quote: maskField(ex.quote),
+      reason: maskField(ex.reason),
+    }));
+
+    return { safePoints, safeExcluded, additions };
+  }
+
   async function runRecompute(nextPoints, nextExcluded, nextLinks = null) {
     if (!review) return;
     const seq = recomputeReqSeqRef.current + 1;
@@ -134,13 +170,18 @@ export function useBriefReview() {
     setRecomputing(true);
     setRecomputeError('');
 
+    const { safePoints, safeExcluded, additions } = maskPayloadBeforeSend(nextPoints, nextExcluded);
+    if (Object.keys(additions).length > 0) {
+      setExtraMaskMap((prev) => ({ ...prev, ...additions }));
+    }
+
     // Keep user edits immediately so they are never overwritten or lost.
-    setReview((prev) => (prev ? { ...prev, points: nextPoints, excluded: nextExcluded } : prev));
+    setReview((prev) => (prev ? { ...prev, points: safePoints, excluded: safeExcluded } : prev));
 
     try {
       const updated = await requestRecompute({
-        points: nextPoints,
-        excluded: nextExcluded,
+        points: safePoints,
+        excluded: safeExcluded,
         links: nextLinks,
       });
       if (recomputeReqSeqRef.current !== seq) return;
@@ -170,7 +211,7 @@ export function useBriefReview() {
   function hasPointTextChanged(point, nextText) {
     const cleaned = (nextText || '').trim();
     const rawPrev = (point.text || '').trim();
-    const restoredPrev = restorePlaceholders(rawPrev, masked.map).trim();
+    const restoredPrev = restorePlaceholders(rawPrev, maskMap).trim();
     return cleaned !== rawPrev && cleaned !== restoredPrev;
   }
 
@@ -285,6 +326,50 @@ export function useBriefReview() {
     runRecompute([...review.points, restoredPoint], nextExcluded, getPreservedLinks());
   }
 
+  function updateQuestion(questionId, nextText) {
+    if (!review) return;
+    const cleaned = (nextText || '').trim();
+    if (!cleaned) return;
+    const targetQ = review.questions.find((q) => q.id === questionId);
+    if (!targetQ || !targetQ.pointId) return;
+
+    const nextPoints = review.points.map((p) => {
+      if (p.id !== targetQ.pointId) return p;
+      const isCustomAddedQuestion = p.source === 'user' && p.label === 'Missing' && !p.quote;
+      return {
+        ...p,
+        questionText: cleaned,
+        ...(isCustomAddedQuestion ? { text: cleaned } : {}),
+      };
+    });
+    runRecompute(nextPoints, review.excluded, getPreservedLinks());
+  }
+
+  function deleteQuestion(questionId) {
+    if (!review) return;
+    const targetQ = review.questions.find((q) => q.id === questionId);
+    if (!targetQ || !targetQ.pointId) return;
+
+    const targetPoint = review.points.find((p) => p.id === targetQ.pointId);
+    const isCustomAddedQuestion =
+      targetPoint &&
+      targetPoint.source === 'user' &&
+      targetPoint.label === 'Missing' &&
+      !targetPoint.quote;
+
+    const nextPoints = isCustomAddedQuestion
+      ? review.points.filter((p) => p.id !== targetQ.pointId)
+      : review.points.map((p) =>
+          p.id === targetQ.pointId ? { ...p, questionDismissed: true } : p
+        );
+
+    const nextLinks = hasCustomLinks
+      ? extractLinksFromQuestions(review.questions).filter((l) => l.questionId !== questionId)
+      : null;
+
+    runRecompute(nextPoints, review.excluded, nextLinks);
+  }
+
   function applyOptimisticLinks(nextLinks) {
     const blocksByQ = new Map();
     for (const l of nextLinks) {
@@ -367,6 +452,7 @@ export function useBriefReview() {
   function resetReview() {
     if (reviewAbortRef.current) reviewAbortRef.current.abort();
     setReview(null);
+    setExtraMaskMap({});
     setCheckedIds({});
     setRecomputeError('');
     setErrorState(null);
@@ -378,6 +464,7 @@ export function useBriefReview() {
   return {
     rawText,
     masked,
+    maskMap,
     validationError,
     loading,
     slowNotice,
@@ -395,6 +482,8 @@ export function useBriefReview() {
     deletePoint,
     addPoint,
     restoreExcluded,
+    updateQuestion,
+    deleteQuestion,
     addBlockerLink,
     removeBlockerLink,
     setQuestionLinks,

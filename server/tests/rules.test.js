@@ -642,6 +642,33 @@ describe('7.4–7.8 Uncertainty, AI doubt, contradictions, duplicates, dates', (
         label: 'Confirmed',
       },
       {
+        type: 'constraint',
+        field: 'contact_method',
+        text: 'call [PHONE_1]',
+        quote: '[PHONE_1]',
+        label: 'Confirmed',
+      },
+      {
+        type: 'constraint',
+        field: 'contact_method',
+        text: 'mail [EMAIL_1]',
+        quote: '[EMAIL_1]',
+        label: 'Confirmed',
+      },
+    ]);
+    expect(contactDone).toEqual([
+      'Contact page is done when it shows [PHONE_1], [EMAIL_1] and messages reach [To be confirmed].',
+    ]);
+
+    const combinedContactDone = buildDoneWhen([
+      {
+        type: 'deliverable',
+        field: 'pages',
+        text: 'Contact page',
+        quote: 'contact page',
+        label: 'Confirmed',
+      },
+      {
         type: 'responsibility',
         field: 'contact_method',
         text: 'Contact via Call [PHONE_1] or mail [EMAIL_1].',
@@ -649,8 +676,8 @@ describe('7.4–7.8 Uncertainty, AI doubt, contradictions, duplicates, dates', (
         label: 'Confirmed',
       },
     ]);
-    expect(contactDone).toEqual([
-      'Contact page is done when it shows Call [PHONE_1] or mail [EMAIL_1] and messages reach [To be confirmed].',
+    expect(combinedContactDone).toEqual([
+      'Contact page is done when it shows [PHONE_1] or [EMAIL_1] and messages reach [To be confirmed].',
     ]);
   });
 
@@ -672,6 +699,33 @@ describe('7.4–7.8 Uncertainty, AI doubt, contradictions, duplicates, dates', (
     expect(recomputed.doneWhen.some((d) => d.includes('Menu page'))).toBe(false);
     expect(recomputed.doneWhen).toEqual([
       'Contact page is done when it shows [To be confirmed: phone, form or both] and messages reach [To be confirmed].',
+    ]);
+  });
+
+  it('preserves user-edited questionText and omits dismissed questions across recomputeBrief', () => {
+    const points = [
+      {
+        id: 'pt_style',
+        type: 'constraint',
+        field: 'design_style',
+        text: 'Modern style',
+        quote: 'modern',
+        label: 'Unclear',
+        questionText: 'Could you share 2 reference websites you like?',
+      },
+      {
+        id: 'missing_deadline',
+        type: 'date',
+        field: 'deadline',
+        text: 'Target deadline',
+        quote: '',
+        label: 'Missing',
+        questionDismissed: true,
+      },
+    ];
+    const recomputed = recomputeBrief({ points, excluded: [] });
+    expect(recomputed.questions.map((q) => q.text)).toEqual([
+      'Could you share 2 reference websites you like?',
     ]);
   });
 

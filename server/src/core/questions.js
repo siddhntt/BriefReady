@@ -13,17 +13,20 @@ export function buildQuestionsAndWork(points, userLinks = null) {
   const seenKeys = new Set();
 
   // First add Unclear points in message order (they appeared directly in the client message).
-  const unclearPoints = points.filter((p) => p.label === 'Unclear');
-  const missingPoints = points.filter((p) => p.label === 'Missing');
+  const unclearPoints = points.filter((p) => p.label === 'Unclear' && !p.questionDismissed);
+  const missingPoints = points.filter((p) => p.label === 'Missing' && !p.questionDismissed);
 
   unclearPoints.forEach((p, idx) => {
-    const text = buildUnclearQuestion(p);
+    const customQuestionText = (p.questionText || '').trim();
+    const text = customQuestionText || buildUnclearQuestion(p);
     const isPageCountConflict =
       p.contradictionType === 'page_count' ||
       /single-page site alongside separate pages/i.test(p.reason || '');
-    const dedupeKey = isPageCountConflict
-      ? normalizeForMatch(text)
-      : `${p.field || 'other'}::${normalizeForMatch(text)}`;
+    const dedupeKey = customQuestionText
+      ? `custom::${p.id}`
+      : isPageCountConflict
+        ? normalizeForMatch(text)
+        : `${p.field || 'other'}::${normalizeForMatch(text)}`;
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);
 
@@ -43,15 +46,20 @@ export function buildQuestionsAndWork(points, userLinks = null) {
   missingPoints.forEach((p, idx) => {
     const def = getMissingTemplate(p.field);
     const trimmed = (p.text || '').trim();
+    const customQuestionText = (p.questionText || '').trim();
     const isCustomQuestion = p.source === 'user' && trimmed.endsWith('?');
-    const text = isCustomQuestion
-      ? trimmed
-      : def
-        ? def.defaultQuestion
-        : trimmed.endsWith('?')
-          ? trimmed
-          : `Could you confirm: ${trimmed}?`;
-    const dedupeKey = `${p.field || 'other'}::${normalizeForMatch(text)}`;
+    const text =
+      customQuestionText ||
+      (isCustomQuestion
+        ? trimmed
+        : def
+          ? def.defaultQuestion
+          : trimmed.endsWith('?')
+            ? trimmed
+            : `Could you confirm: ${trimmed}?`);
+    const dedupeKey = customQuestionText
+      ? `custom::${p.id}`
+      : `${p.field || 'other'}::${normalizeForMatch(text)}`;
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);
 

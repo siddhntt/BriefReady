@@ -165,4 +165,23 @@ describe('API endpoints', () => {
     expect(res.status).toBe(400);
     expect(res.body.stack).toBeUndefined();
   });
+
+  it('allows rapid POST /api/recompute edits without hitting the /api/review rate limit', async () => {
+    const app = createApp({
+      config: { ...baseConfig, rateLimitPerMinute: 2 },
+      aiClient: { isConfigured: false },
+    });
+
+    const r1 = await request(app).post('/api/review').send({ maskedText: 'Need a menu page.' });
+    const r2 = await request(app).post('/api/review').send({ maskedText: 'Need a menu page.' });
+    const r3 = await request(app).post('/api/review').send({ maskedText: 'Need a menu page.' });
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(r3.status).toBe(429);
+
+    for (let i = 0; i < 12; i += 1) {
+      const rc = await request(app).post('/api/recompute').send({ points: [], excluded: [] });
+      expect(rc.status).toBe(200);
+    }
+  });
 });

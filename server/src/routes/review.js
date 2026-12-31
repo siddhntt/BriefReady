@@ -6,14 +6,15 @@ import { createRateLimiter } from '../middleware/rateLimit.js';
 
 export function createReviewRouter({ config, aiClient, runReview, runRecompute }) {
   const router = Router();
-  const limiter = createRateLimiter(config.rateLimitPerMinute);
+  const reviewLimiter = createRateLimiter(config.rateLimitPerMinute);
+  const recomputeLimiter = createRateLimiter(Math.max(config.rateLimitPerMinute * 12, 120));
   const validateReview = createValidateReview(config.maxInputChars);
 
   router.get('/health', (_req, res) => {
     return res.json({ status: 'ok', aiConfigured: Boolean(aiClient?.isConfigured) });
   });
 
-  router.post('/review', limiter, validateReview, async (req, res, next) => {
+  router.post('/review', reviewLimiter, validateReview, async (req, res, next) => {
     try {
       // Safety net: mask emails/phones again server-side without ever logging message text.
       const { maskedText } = maskSensitive(req.maskedText);
@@ -24,7 +25,7 @@ export function createReviewRouter({ config, aiClient, runReview, runRecompute }
     }
   });
 
-  router.post('/recompute', limiter, validateRecompute, (req, res, next) => {
+  router.post('/recompute', recomputeLimiter, validateRecompute, (req, res, next) => {
     try {
       const { points, excluded = [], links = null } = req.body;
       const result = runRecompute({ points, excluded, links });

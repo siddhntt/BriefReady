@@ -66,4 +66,14 @@ describe('exportText', () => {
     );
     expect(text).toContain('- Add Instagram link (Added by you)');
   });
+
+  it('includes an ORIGINAL REQUEST section when originalText is supplied', () => {
+    const everything = formatEverythingText(
+      sampleBrief,
+      maskMap,
+      'Need a site. Call [PHONE_1] or mail [EMAIL_1].'
+    );
+    expect(everything).toContain('ORIGINAL REQUEST');
+    expect(everything).toContain('Need a site. Call +91 98765 43210 or mail owner@bakery.in.');
+  });
 });

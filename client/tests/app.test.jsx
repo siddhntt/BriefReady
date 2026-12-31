@@ -700,4 +700,71 @@ describe('App UI flow', () => {
     expect(answered.text).toBe('Client will provide the website text');
     expect(answered.label).toBe('Confirmed');
   });
+
+  it('masks new phone numbers typed into edits before /api/recompute and supports editing/deleting questions and copying original request', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url) => ({
+      ok: true,
+      json: async () =>
+        String(url).endsWith('/api/review')
+          ? MOCK_REVIEW_RESPONSE
+          : {
+              questions: MOCK_REVIEW_RESPONSE.questions,
+              work: MOCK_REVIEW_RESPONSE.work,
+              checklist: MOCK_REVIEW_RESPONSE.checklist,
+              doneWhen: MOCK_REVIEW_RESPONSE.doneWhen,
+            },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try the bakery example' }));
+    fireEvent.click(screen.getByRole('button', { name: /review request/i }));
+    await waitFor(() => screen.getByText('Website for a bakery'));
+
+    // Add a manual point containing a phone number; server must receive masked token
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a point' }));
+    fireEvent.change(screen.getByLabelText('New point text'), {
+      target: { value: 'Call 98765-43210 for menu updates' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    const recomputeBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+    const addedPoint = recomputeBody.points[recomputeBody.points.length - 1];
+    expect(addedPoint.text).toBe('Call [PHONE_1] for menu updates');
+    expect(addedPoint.text).not.toContain('98765-43210');
+    expect(screen.getByText('Call 98765-43210 for menu updates')).toBeInTheDocument();
+
+    // Copied Everything includes ORIGINAL REQUEST
+    fireEvent.click(screen.getByRole('button', { name: 'Everything' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toContain('ORIGINAL REQUEST');
+    expect(writeText.mock.calls[0][0]).toContain('website for our bakery');
+
+    // Switch to Questions tab: verify no duplicate "Unlocks:" label, edit a question, and delete a question
+    fireEvent.click(screen.getByRole('tab', { name: /questions/i }));
+    expect(screen.queryByText('Unlocks:')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit question 1' }));
+    fireEvent.change(screen.getByLabelText('Edit question text'), {
+      target: { value: 'Do you want online ordering in Phase 1?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    const qEditBody = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(
+      qEditBody.points.some((p) => p.questionText === 'Do you want online ordering in Phase 1?')
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit question 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    const qDeleteBody = JSON.parse(fetchMock.mock.calls[3][1].body);
+    expect(qDeleteBody.points.some((p) => p.questionDismissed === true)).toBe(true);
+  });
 });

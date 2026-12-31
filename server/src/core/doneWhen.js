@@ -2,14 +2,33 @@
 import { PAGE_DONE_WHEN_TEMPLATES } from '../data/templates.js';
 import { extractPageKeysFromPoint } from './blockers.js';
 
+const VERB_BEFORE_CONTACT_RE =
+  /(^|\b(?:or|and)\s+)(?:call|mail|e-mail|email|contact(?:\s+via|\s+at|\s+on)?|reach(?:\s+us)?(?:\s+at|\s+on)?)\s+(?=\[(?:PHONE|EMAIL)_\d+\]|[+\d(]|[A-Za-z0-9._%+-]+@)/gi;
+
+function formatContactMethods(confirmed) {
+  const parts = [];
+  const seen = new Set();
+  for (const point of confirmed) {
+    if (point.field !== 'contact_method') continue;
+    const raw = (point.quote || point.text || '')
+      .trim()
+      .replace(/[.,;:!?]+$/, '')
+      .replace(VERB_BEFORE_CONTACT_RE, '$1')
+      .trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parts.push(raw);
+  }
+  return parts.join(', ');
+}
+
 export function buildDoneWhen(points) {
   const confirmed = points.filter((p) => p.label === 'Confirmed');
   if (confirmed.length === 0) return [];
 
-  const confirmedContactMethodPoint = confirmed.find((p) => p.field === 'contact_method');
-  const contactMethod = confirmedContactMethodPoint
-    ? confirmedContactMethodPoint.quote || confirmedContactMethodPoint.text
-    : '';
+  const contactMethod = formatContactMethods(confirmed);
 
   const doneWhen = [];
   const emittedPages = new Set();

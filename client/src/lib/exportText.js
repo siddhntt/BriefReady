@@ -18,7 +18,8 @@ function formatPointExportLine(point, maskMap) {
 
 export function formatBriefText(
   { points = [], excluded = [], work = [], doneWhen = [] },
-  maskMap = {}
+  maskMap = {},
+  originalText = ''
 ) {
   const confirmed = points.filter((p) => p.label === 'Confirmed');
   const unclear = points.filter((p) => p.label === 'Unclear');
@@ -68,6 +69,11 @@ export function formatBriefText(
     doneWhen.forEach((line) => lines.push(`- ${restore(line, maskMap)}`));
   }
 
+  const trimmedOriginal = (originalText || '').trim();
+  if (trimmedOriginal) {
+    lines.push('', 'ORIGINAL REQUEST', restore(trimmedOriginal, maskMap));
+  }
+
   return lines.join('\n');
 }
 
@@ -106,9 +112,9 @@ export function formatChecklistText({ checklist = [] }, maskMap = {}) {
   return lines.join('\n');
 }
 
-export function formatEverythingText(briefData, maskMap = {}) {
+export function formatEverythingText(briefData, maskMap = {}, originalText = '') {
   return [
-    formatBriefText(briefData, maskMap),
+    formatBriefText(briefData, maskMap, originalText),
     '',
     '---',
     '',

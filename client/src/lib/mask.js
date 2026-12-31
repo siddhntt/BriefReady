@@ -13,9 +13,13 @@ function isInsideRanges(start, end, ranges) {
   return ranges.some((r) => start < r.end && end > r.start);
 }
 
-function getNextPlaceholder(kind, original, valueToToken, counters) {
+function getNormalizedValueKey(kind, original) {
   const key = kind === 'email' ? original.toLowerCase() : original.replace(/[^\d+]/g, '');
-  const mapKey = `${kind}:${key}`;
+  return `${kind}:${key}`;
+}
+
+function getNextPlaceholder(kind, original, valueToToken, counters) {
+  const mapKey = getNormalizedValueKey(kind, original);
   if (valueToToken.has(mapKey)) return valueToToken.get(mapKey);
   counters[kind] += 1;
   const prefix = kind === 'email' ? 'EMAIL' : 'PHONE';
@@ -24,7 +28,7 @@ function getNextPlaceholder(kind, original, valueToToken, counters) {
   return token;
 }
 
-export function maskSensitive(input) {
+export function maskSensitive(input, existingMap = {}) {
   const text = typeof input === 'string' ? input : '';
   const protectedRanges = [];
   const matches = [];
@@ -73,7 +77,21 @@ export function maskSensitive(input) {
 
   const valueToToken = new Map();
   const counters = { email: 0, phone: 0 };
-  const map = {};
+  for (const [token, original] of Object.entries(existingMap || {})) {
+    const tokenMatch = /^\[(EMAIL|PHONE)_(\d+)\]$/.exec(token);
+    if (!tokenMatch) continue;
+    const kind = tokenMatch[1].toLowerCase();
+    const num = Number.parseInt(tokenMatch[2], 10);
+    if (Number.isFinite(num) && num > counters[kind]) {
+      counters[kind] = num;
+    }
+    if (typeof original === 'string' && original) {
+      valueToToken.set(getNormalizedValueKey(kind, original), token);
+    }
+  }
+
+  const map = { ...(existingMap || {}) };
+  const mapAdditions = {};
   const items = [];
   let maskedText = '';
   let cursor = 0;
@@ -82,14 +100,15 @@ export function maskSensitive(input) {
     const placeholder = getNextPlaceholder(hit.kind, hit.original, valueToToken, counters);
     maskedText += text.slice(cursor, hit.start) + placeholder;
     cursor = hit.end;
-    if (!map[placeholder]) {
+    if (!Object.prototype.hasOwnProperty.call(map, placeholder)) {
       map[placeholder] = hit.original;
+      mapAdditions[placeholder] = hit.original;
       items.push({ placeholder, kind: hit.kind, original: hit.original });
     }
   }
   maskedText += text.slice(cursor);
 
-  return { maskedText, items, map };
+  return { maskedText, items, map, mapAdditions };
 }
 
 export function restorePlaceholders(text, map = {}) {
@@ -113,6 +132,7 @@ export function restoreReviewForDisplay(review, map = {}) {
       quote: restore(p.quote),
       quotes: Array.isArray(p.quotes) ? p.quotes.map(restore) : p.quotes,
       reason: restore(p.reason),
+      ...(p.questionText ? { questionText: restore(p.questionText) } : {}),
     })),
     excluded: (review.excluded || []).map((ex) => ({
       ...ex,

@@ -17,11 +17,11 @@ _(Note: Render's free tier sleeps after inactivity, so the first request after i
 ## Features (Round 2)
 
 - **Clean landing & input workspace**: Centered editorial hero (`Turn a messy client message into a clear brief.`), one-click **Try it with a sample** action, 3 sample presets (Bakery, Hinglish Cafe, Dental Clinic), and a live 4,000-character counter.
-- **Browser-side privacy masking**: Masks email addresses (`[EMAIL_1]`) and phone numbers (`[PHONE_1]`) before sending text to the server, while leaving prices, years, and dates untouched. The original unmasked message never leaves the browser.
+- **Browser-side privacy masking**: Masks email addresses (`[EMAIL_1]`) and phone numbers (`[PHONE_1]`) before sending text to `/api/review` and before sending edited/manual items to `/api/recompute`, while leaving prices, years, and dates untouched. The original unmasked message never leaves the browser.
 - **Strict verification + AI backup**: Gemini (`@google/genai`, `gemini-3.5-flash-lite`) extracts quoted facts only and can never mark an item `Confirmed`; if Gemini fails or hits rate limits, the server tries Groq (`openai/gpt-oss-120b`) before falling back to partial rule-based mode. Deterministic server rules check whole-word quotes, clauses, English/Hinglish refusals, hedge words, inclusion conditions, vagueness, contradictions, and duplicates.
 - **Missing fields & ordered questions**: Flags only the 7 Round 2 fields (business/purpose, pages, text writer, photos, deadline, design style, and contact method when relevant). Questions are ordered by how many work items they block (`deadline` → `scope` → `design`).
-- **Side-by-side 4-tab editable workbench**: Sticky `Original message` on the left (collapsible on mobile), underline tabs **`1. Brief`**, **`2. Questions`**, **`3. Blocker map`**, and **`4. Checklist`** on the right, persistent verdict & **Copy** bar (`Brief`, `Questions`, `Everything`), clickable monospace quotes that highlight in the original message, circular **light/dark mode** toggle, and live `/api/recompute` updates without calling the AI again.
-- **Plain-text copy**: Copies Brief, Questions, or Everything formatted for WhatsApp and email with placeholders restored locally (plus an optional **"Keep emails & phones masked when copying"** toggle when sharing externally) and a fallback selectable box if clipboard access is blocked.
+- **Side-by-side 4-tab editable workbench**: Sticky `Original message` on the left (collapsible on mobile), underline tabs **`1. Brief`**, **`2. Questions`**, **`3. Blocker map`**, and **`4. Checklist`** on the right (including inline editing/deletion of questions and requirements), persistent verdict & **Copy** bar (`Brief`, `Questions`, `Everything`), clickable monospace quotes that highlight in the original message, circular **light/dark mode** toggle, and live `/api/recompute` updates without calling the AI again.
+- **Plain-text copy**: Copies Brief, Questions, or Everything (including the quoted `ORIGINAL REQUEST`) formatted for WhatsApp and email with placeholders restored locally (plus an optional **"Keep emails & phones masked when copying"** toggle when sharing externally) and a fallback selectable box if clipboard access is blocked.
 - **Graceful partial mode**: Starts and works even with no API key or when both AI providers fail/time out, using keyword rules and flagging everything found as `Unclear` with a clear notice.
 
 ## Screenshots
@@ -46,7 +46,7 @@ _(Note: Render's free tier sleeps after inactivity, so the first request after i
 │   ├── PROJECT_PLAN.md        # Round 1 proposal alignment, targets, and open items
 │   └── TEST_CASES.md          # Edge-case and expected behavior matrix
 ├── client/                    # React + Vite frontend (JavaScript, plain CSS, Vercel config)
-│   ├── src/api/               # HTTP client for /api/review and /api/recompute
+│   ├── src/api/               # HTTP client for /api/health, /api/review, and /api/recompute
 │   ├── src/components/        # Focused UI panels, rows, tabs, copy bar, and notices
 │   ├── src/lib/               # Pure masking, quote highlighting, and plain-text export helpers
 │   ├── src/styles/            # Design tokens, base resets, and responsive layout styles

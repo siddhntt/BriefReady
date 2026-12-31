@@ -22,7 +22,7 @@ function CopyIcon() {
   );
 }
 
-export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
+export default function CopyBar({ briefData, maskMap, originalText = '', verdictText, summary }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [fallbackText, setFallbackText] = useState('');
   const [fallbackKind, setFallbackKind] = useState(null);
@@ -51,9 +51,9 @@ export default function CopyBar({ briefData, maskMap, verdictText, summary }) {
   function buildCopyOutput(kind, maskedMode) {
     const effectiveMap = maskedMode ? {} : maskMap;
     let output = '';
-    if (kind === 'brief') output = formatBriefText(briefData, effectiveMap);
+    if (kind === 'brief') output = formatBriefText(briefData, effectiveMap, originalText);
     else if (kind === 'questions') output = formatQuestionsText(briefData, effectiveMap);
-    else output = formatEverythingText(briefData, effectiveMap);
+    else output = formatEverythingText(briefData, effectiveMap, originalText);
     return maskedMode ? maskSensitive(output).maskedText : output;
   }
 

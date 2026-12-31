@@ -41,7 +41,7 @@
 - `index.js`: Loads config, constructs primary/backup AI client, and starts the HTTP server.
 - `app.js`: Configures Express, `trust proxy`, CORS, JSON limit, routes, and error handlers.
 - `config.js`: Reads and validates environment variables.
-- `routes/review.js`: Exposes `GET /api/health`, `POST /api/review`, and `POST /api/recompute`.
+- `routes/review.js`: Exposes `GET /api/health`, `POST /api/review`, and `POST /api/recompute` (giving `/api/recompute` a separate higher limiter so editing never hits the AI rate limit).
 - `middleware/rateLimit.js`: Per-IP rate limiter (default 10 requests/minute).
 - `middleware/validate.js`: Strict payload validation for `/api/review` and `/api/recompute`.
 - `middleware/errorHandler.js`: Safe JSON error responses without stack traces or message logging.
@@ -63,7 +63,7 @@
 - `core/questions.js`: Builds deduplicated, prioritized template questions.
 - `core/doneWhen.js`: Builds "Done when" lines strictly from Confirmed items.
 - `core/checklist.js`: Builds tickable ready vs waiting checklist entries.
-- `core/fallbackExtract.js`: Keyword extractor used in partial mode when Gemini is unavailable.
+- `core/fallbackExtract.js`: Keyword extractor used in partial mode when both Gemini and Groq are unavailable.
 - `data/wordLists.js`: English and Hinglish vague, hedge, refusal, and synonym word lists.
 - `data/fields.js`: Fixed Round 2 required fields and category tie-break order.
 - `data/templates.js`: Plain-text question and "Done when" templates.
@@ -73,11 +73,11 @@
 - `main.jsx`: Mounts React app and CSS stylesheets.
 - `App.jsx`: Coordinates the start screen and spacious 4-tab review workbench (`Brief`, `Questions`, `Blocker map`, `Checklist`).
 - `hooks/useTheme.js`: Light/dark mode toggle synced with `data-theme` (saves only theme choice).
-- `hooks/useBriefReview.js`: Masking, silent `/api/health` pre-warm, review API calls, stale-response guards, edits, and recompute.
+- `hooks/useBriefReview.js`: Masking (before both `/api/review` and `/api/recompute`), silent `/api/health` pre-warm, review API calls, stale-response guards, brief/question edits, and recompute.
 - `api/reviewApi.js`: `fetch` wrapper for `/api/health`, `/api/review`, and `/api/recompute` with timeout handling.
 - `lib/mask.js`: Client-side email/phone masker and local placeholder restorer.
 - `lib/highlight.js`: Maps quotes (including masked tokens) to safe highlighted spans.
-- `lib/exportText.js`: Plain-text formatter for Brief, Questions, and Everything copies.
+- `lib/exportText.js`: Plain-text formatter for Brief, Questions, and Everything copies (including the quoted `ORIGINAL REQUEST`).
 - `lib/pointHelpers.js`: Helper functions for inferring manual point fields and blocker links.
 - `components/Header.jsx`: Sticky translucent header with `BriefReady.` wordmark, circular light/dark icon toggle, and `Try it` / `New request` action.
 - `components/RequestInput.jsx`: Textarea with live 4000-character counter and one-click sample request presets.
@@ -87,7 +87,7 @@
 - `components/BriefPanel.jsx`: Flat editorial sections for Confirmed, Unclear, Missing, collapsible Excluded, Done-when lines, and inline Add-point form.
 - `components/PointRow.jsx`: Compact card row with solid/dashed status badge, `Edited by you` / `Added by you` provenance tags, quick status dropdown (while Missing items require typing an answer via `Add answer` before confirming), clickable monospace quote, and expandable Edit/Answer panel.
 - `components/ExcludedList.jsx`: Excluded items with "Restore as Unclear".
-- `components/QuestionList.jsx`: Priority-ordered numbered client questions showing blocked tasks.
+- `components/QuestionList.jsx`: Priority-ordered numbered client questions with inline `Edit` / `Delete`, `+ Add a question`, and blocked tasks (`Blocks: ...`).
 - `components/BlockerMap.jsx`: Ready-now work banner and task-to-question dependency table with batched checkbox editing.
 - `components/Checklist.jsx`: Tickable checklist with progress bar split into ready and waiting groups.
 - `components/CopyBar.jsx`: Persistent verdict, dot-indicator summary counts, Copy Brief/Questions/Everything bar with optional masked-copy toggle, and fallback textarea.

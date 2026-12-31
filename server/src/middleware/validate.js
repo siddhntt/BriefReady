@@ -68,6 +68,16 @@ export function validateRecompute(req, res, next) {
       return res.status(400).json({ error: 'Invalid contradiction field.' });
     }
     if (
+      p.questionText !== undefined &&
+      p.questionText !== null &&
+      !isPlainString(p.questionText, 500)
+    ) {
+      return res.status(400).json({ error: 'Invalid questionText field.' });
+    }
+    if (p.questionDismissed !== undefined && typeof p.questionDismissed !== 'boolean') {
+      return res.status(400).json({ error: 'Invalid questionDismissed field.' });
+    }
+    if (
       p.messagePos !== undefined &&
       (typeof p.messagePos !== 'number' || !Number.isFinite(p.messagePos) || p.messagePos < 0)
     ) {

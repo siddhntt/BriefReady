@@ -55,8 +55,8 @@ export default function App() {
   }
 
   const review = useMemo(
-    () => restoreReviewForDisplay(brief.review, brief.masked.map),
-    [brief.review, brief.masked.map]
+    () => restoreReviewForDisplay(brief.review, brief.maskMap),
+    [brief.review, brief.maskMap]
   );
   const confirmedCount = review ? review.points.filter((p) => p.label === 'Confirmed').length : 0;
   const unclearCount = review ? review.points.filter((p) => p.label === 'Unclear').length : 0;
@@ -249,7 +249,8 @@ export default function App() {
 
             <CopyBar
               briefData={brief.review}
-              maskMap={brief.masked.map}
+              maskMap={brief.maskMap}
+              originalText={brief.rawText}
               verdictText={verdictText}
               summary={summaryCounts}
             />
@@ -258,7 +259,7 @@ export default function App() {
               <OriginalMessage
                 originalText={brief.rawText}
                 activeQuotes={activeQuotes}
-                maskMap={brief.masked.map}
+                maskMap={brief.maskMap}
                 onClearHighlight={() => setActiveQuotes([])}
                 isOpenMobile={mobileOriginalOpen}
                 onToggleMobile={() => setMobileOriginalOpen((prev) => !prev)}
@@ -315,6 +316,8 @@ export default function App() {
                       questions={review.questions}
                       work={review.work}
                       onAddPoint={brief.addPoint}
+                      onUpdateQuestion={brief.updateQuestion}
+                      onDeleteQuestion={brief.deleteQuestion}
                       onPrevTab={() => setActiveTab('brief')}
                       onNextTab={() => setActiveTab('blockers')}
                     />
